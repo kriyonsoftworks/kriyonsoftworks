@@ -74,3 +74,38 @@ def test_api_audit(client, site_url):
 
 def test_health(client):
     assert client.get("/healthz").json() == {"ok": True, "ai": False, "rank_tracking": False}
+
+
+FAKE_PLAN = {
+    "summary": "Your site is new and missing basics.",
+    "biggest_problem": "No HTTPS.",
+    "steps": [{"priority": 1, "title": "Turn on HTTPS", "why": "Trust", "how": ["Ask host for SSL"],
+               "who": "Hosting company", "time_needed": "1 day", "impact": "high", "pages": []}],
+    "quick_wins": ["Add alt text to the team photo"],
+    "content_ideas": [{"keyword": "app development cost", "title": "How much does an app cost?", "reason": "People search it"}],
+    "keywords_to_track": ["software company pune"],
+    "this_month": ["Week 1: fix HTTPS"],
+}
+
+
+def test_action_plan_flow(client, site_url, monkeypatch):
+    from app import ai
+    client.post("/audit", data={"url": site_url, "max_pages": 3})
+
+    r = client.post("/audit/1/plan", data={"language": "English"})
+    assert "ANTHROPIC_API_KEY is not set" in r.text
+    assert "Tell me what to do" in r.text
+    assert "How to fix:" in r.text  # beginner help works without any key
+
+    seen = {}
+    async def fake_plan(report, language):
+        seen["language"] = language
+        return FAKE_PLAN
+    monkeypatch.setattr(ai, "action_plan", fake_plan)
+    r = client.post("/audit/1/plan", data={"language": "Hindi"})
+    assert seen["language"] == "Hindi"
+    assert "Your SEO action plan" in r.text and "Turn on HTTPS" in r.text
+    assert "How much does an app cost?" in r.text
+    assert client.get("/audit/1/export.json").json()["action_plan"]["biggest_problem"] == "No HTTPS."
+    assert 'value="app development cost"' not in client.get("/content").text
+    assert 'value="app development cost"' in client.get("/content?keyword=app development cost").text

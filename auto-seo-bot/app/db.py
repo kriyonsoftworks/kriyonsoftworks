@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS audits (
     score INTEGER NOT NULL,
     report_json TEXT NOT NULL,
     meta_json TEXT,
+    plan_json TEXT,
     created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS articles (
@@ -64,6 +65,9 @@ def connect():
 def init() -> None:
     with connect() as c:
         c.executescript(SCHEMA)
+        cols = {r["name"] for r in c.execute("PRAGMA table_info(audits)")}
+        if "plan_json" not in cols:  # upgrade databases created by older versions
+            c.execute("ALTER TABLE audits ADD COLUMN plan_json TEXT")
 
 
 # Audits
@@ -79,6 +83,11 @@ def save_audit(url: str, score: int, report: dict) -> int:
 def save_meta(audit_id: int, meta: list[dict]) -> None:
     with connect() as c:
         c.execute("UPDATE audits SET meta_json = ? WHERE id = ?", (json.dumps(meta), audit_id))
+
+
+def save_plan(audit_id: int, plan: dict) -> None:
+    with connect() as c:
+        c.execute("UPDATE audits SET plan_json = ? WHERE id = ?", (json.dumps(plan), audit_id))
 
 
 def get_audit(audit_id: int) -> sqlite3.Row | None:

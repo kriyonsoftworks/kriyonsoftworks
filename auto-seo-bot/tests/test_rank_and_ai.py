@@ -26,3 +26,13 @@ def test_meta_snippet_escapes_and_includes_json_ld():
     out = meta_snippet(s)
     assert "&quot;quoted&quot; &lt;title>" in out
     assert '"@type": "WebPage"' in out
+
+
+def test_every_issue_code_has_plain_language_help():
+    import re
+    from pathlib import Path
+    from app.help import HELP
+    src = Path("app/auditor.py").read_text()
+    codes = set(re.findall(r'(?:add|Issue)\(\s*"(?:critical|warning|info)",\s*(?:"([a-z_0-9]+)"|code)', src)) - {""}
+    codes |= {"duplicate_title", "duplicate_description"}
+    assert codes and codes <= set(HELP), codes - set(HELP)

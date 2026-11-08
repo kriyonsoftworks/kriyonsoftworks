@@ -25,6 +25,64 @@
   </div>
 </section>
 
+
+<section class="card advisor" id="plan">
+  {% if plan %}
+  <h2>🧭 Your SEO action plan</h2>
+  <p class="lead">{{ plan.summary }}</p>
+  <p><b>Biggest problem:</b> {{ plan.biggest_problem }}</p>
+
+  {% if plan.quick_wins %}
+  <h3>⚡ Quick wins (under 15 minutes each)</h3>
+  <ul class="checks">{% for w in plan.quick_wins %}<li><label><input type="checkbox"> {{ w }}</label></li>{% endfor %}</ul>
+  {% endif %}
+
+  <h3>📋 Step by step</h3>
+  {% for st in plan.steps|sort(attribute='priority') %}
+  <details class="step" {% if loop.first %}open{% endif %}>
+    <summary><span class="num">{{ loop.index }}</span> <b>{{ st.title }}</b>
+      <span class="impact {{ st.impact }}">{{ st.impact }} impact</span></summary>
+    <p><b>Why:</b> {{ st.why }}</p>
+    <ol>{% for h in st.how %}<li>{{ h }}</li>{% endfor %}</ol>
+    <p class="muted small">👤 {{ st.who }} · ⏱ {{ st.time_needed }}</p>
+    {% if st.pages %}<p class="small">Pages: {% for pg in st.pages %}<a href="{{ pg }}" target="_blank" rel="noopener">{{ pg }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </details>
+  {% endfor %}
+
+  {% if plan.this_month %}
+  <h3>🗓 Your plan for this month</h3>
+  <ol>{% for w in plan.this_month %}<li>{{ w }}</li>{% endfor %}</ol>
+  {% endif %}
+
+  {% if plan.content_ideas %}
+  <h3>✍️ Articles you should publish</h3>
+  <table>
+    {% for c in plan.content_ideas %}
+    <tr><td><b>{{ c.title }}</b><br><span class="muted small">{{ c.reason }}</span></td>
+      <td><form method="get" action="/content"><input type="hidden" name="keyword" value="{{ c.keyword }}"><button class="ghost">Write it</button></form></td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if plan.keywords_to_track %}
+  <h3>📈 Keywords to track</h3>
+  <form method="post" action="/ranks/add" class="stack">
+    <input type="hidden" name="domain" value="{{ report.url }}">
+    <input type="hidden" name="country" value="in">
+    <textarea name="keywords" rows="4">{{ plan.keywords_to_track|join('\n') }}</textarea>
+    <button class="ghost">Track these keywords</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <h2>🧭 Don't know SEO? Let the bot tell you what to do</h2>
+  <p class="muted">Claude reads this audit and writes a simple, step-by-step plan: what to fix first, how to do it, who should do it, and which articles to write.</p>
+  {% endif %}
+  <form method="post" action="/audit/{{ audit_id }}/plan" class="row" data-busy="Your SEO advisor is reading the audit and writing your plan… (1-2 minutes)">
+    <select name="language" style="width:auto">{% for l in languages %}<option>{{ l }}</option>{% endfor %}</select>
+    <button {% if not ai_enabled %}disabled title="Set ANTHROPIC_API_KEY"{% endif %}>{{ '🔄 Rewrite plan' if plan else '🧭 Tell me what to do' }}</button>
+  </form>
+</section>
+
 {% if meta %}
 <section class="card" id="meta">
   <h2>AI meta tag fixes</h2>
@@ -55,7 +113,11 @@
     {% for i in report.all_issues %}
     <tr data-sev="{{ i.severity }}">
       <td><span class="sev {{ i.severity }}">{{ i.severity }}</span></td>
-      <td>{{ i.message }}{% if i.url %}<br><a class="muted small" href="{{ i.url }}" target="_blank" rel="noopener">{{ i.url }}</a>{% endif %}</td>
+      <td>{{ i.message }}{% if i.url %}<br><a class="muted small" href="{{ i.url }}" target="_blank" rel="noopener">{{ i.url }}</a>{% endif %}
+        {% if i.help %}<details class="help"><summary>What does this mean & how to fix?</summary>
+          <p>{{ i.help.what }}</p><p><b>Why it matters:</b> {{ i.help.why }}</p>
+          <p><b>How to fix:</b> {{ i.help.how }}</p><p class="muted small">👤 {{ i.help.who }}</p></details>{% endif %}
+      </td>
     </tr>
     {% else %}<tr><td>No issues found. 🎉</td></tr>{% endfor %}
   </table>

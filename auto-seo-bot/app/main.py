@@ -17,6 +17,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import ai, db, rank_tracker
+from .help import explain
 from .auditor import audit
 from .crawler import crawl
 
@@ -90,12 +91,38 @@ def load_audit(audit_id: int) -> tuple[dict, list[dict] | None, str]:
     return json.loads(row["report_json"]), meta, row["created_at"]
 
 
+def load_plan(audit_id: int) -> dict | None:
+    row = db.get_audit(audit_id)
+    return json.loads(row["plan_json"]) if row and row["plan_json"] else None
+
+
+LANGUAGES = ["English", "Hindi", "Hinglish (Hindi in English letters)", "Marathi", "Gujarati", "Tamil", "Telugu"]
+
+
 @app.get("/audit/{audit_id}", response_class=HTMLResponse)
 async def view_audit(request: Request, audit_id: int):
     report, meta, created = load_audit(audit_id)
     for s in meta or []:
         s["snippet"] = ai.meta_snippet(s)
-    return render(request, "audit.html", audit_id=audit_id, report=report, meta=meta, created=created)
+    for issue in report["all_issues"]:
+        issue["help"] = explain(issue["code"])
+    return render(
+        request, "audit.html", audit_id=audit_id, report=report, meta=meta, created=created,
+        plan=load_plan(audit_id), languages=LANGUAGES,
+    )
+
+
+@app.post("/audit/{audit_id}/plan")
+async def audit_plan(audit_id: int, language: str = Form("English")):
+    report, _, _ = load_audit(audit_id)
+    if language not in LANGUAGES:
+        language = "English"
+    try:
+        plan = await ai.action_plan(report, language)
+    except ai.AIError as exc:
+        return redirect(f"/audit/{audit_id}", error=str(exc))
+    db.save_plan(audit_id, plan)
+    return redirect(f"/audit/{audit_id}#plan", notice="Your SEO action plan is ready.")
 
 
 @app.post("/audit/{audit_id}/meta")
@@ -120,7 +147,8 @@ async def audit_meta(audit_id: int):
 @app.get("/audit/{audit_id}/export.json")
 async def export_audit(audit_id: int):
     report, meta, created = load_audit(audit_id)
-    return JSONResponse({"created_at": created, "report": report, "meta_suggestions": meta})
+    return JSONResponse({"created_at": created, "report": report, "meta_suggestions": meta,
+                         "action_plan": load_plan(audit_id)})
 
 
 # Content generation

@@ -93,6 +93,100 @@ Write original, genuinely useful articles that rank because they answer the sear
 - meta_description: 140-160 characters. slug: lowercase, hyphenated, under 60 characters."""
 
 
+PLAN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string", "description": "3-4 sentence plain-language verdict on the site's SEO health"},
+        "biggest_problem": {"type": "string"},
+        "steps": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "priority": {"type": "integer"},
+                    "title": {"type": "string"},
+                    "why": {"type": "string"},
+                    "how": {"type": "array", "items": {"type": "string"}},
+                    "who": {"type": "string"},
+                    "time_needed": {"type": "string"},
+                    "impact": {"type": "string", "enum": ["high", "medium", "low"]},
+                    "pages": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["priority", "title", "why", "how", "who", "time_needed", "impact", "pages"],
+                "additionalProperties": False,
+            },
+        },
+        "quick_wins": {"type": "array", "items": {"type": "string"}},
+        "content_ideas": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "keyword": {"type": "string"},
+                    "title": {"type": "string"},
+                    "reason": {"type": "string"},
+                },
+                "required": ["keyword", "title", "reason"],
+                "additionalProperties": False,
+            },
+        },
+        "keywords_to_track": {"type": "array", "items": {"type": "string"}},
+        "this_month": {"type": "array", "items": {"type": "string"}, "description": "A simple 4-week schedule, one line per week"},
+    },
+    "required": [
+        "summary", "biggest_problem", "steps", "quick_wins", "content_ideas",
+        "keywords_to_track", "this_month",
+    ],
+    "additionalProperties": False,
+}
+
+PLAN_SYSTEM = """You are a friendly SEO advisor working for Kriyon Softworks. The person reading your plan is a business owner who does NOT know SEO.
+Your job: look at the website audit and tell them exactly what to do, in order, so they get more visitors from Google.
+- Use simple everyday words. No jargon; if a technical term is unavoidable, explain it in brackets in a few words.
+- Put the steps in the order that gives the most results for the least effort. Urgent blockers (site hidden from Google, broken pages, no HTTPS) come first.
+- Group similar problems into one step instead of listing each page separately; list affected page URLs in "pages" (max 5).
+- "how" must be concrete click-by-click or copy-paste instructions a non-technical person or their developer can follow. Mention the bot's own tools where they help: the "Auto-fix meta tags" button writes titles/descriptions/schema, the Content tab writes articles, the Rankings tab tracks keywords.
+- "who": say whether they can do it themselves or should hand it to a developer/hosting company.
+- 5-10 steps, quick_wins 3-5 things doable in under 15 minutes each.
+- content_ideas: 3-5 articles they should publish, based on what the business actually offers according to the page content. keywords_to_track: 5-10 realistic search phrases customers would type.
+- Never invent facts about the business. Base everything on the audit data.
+- Write everything in the language requested."""
+
+
+def _plan_input(report: dict) -> str:
+    pages = [
+        {
+            "url": p["url"],
+            "status": p["status"],
+            "title": p["title"],
+            "meta_description": p["meta_description"],
+            "h1": p["h1"],
+            "word_count": p["word_count"],
+            "issues": [i["message"] for i in p["issues"]],
+        }
+        for p in report["pages"][:30]
+    ]
+    home = next((p for p in report["pages"] if p.get("text_excerpt")), None)
+    data = {
+        "site": report["url"],
+        "score": report["score"],
+        "issue_counts": report.get("counts"),
+        "site_wide_issues": [i["message"] for i in report["site_issues"]],
+        "pages": pages,
+        "homepage_text_excerpt": home["text_excerpt"][:2500] if home else "",
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+async def action_plan(report: dict, language: str = "English") -> dict:
+    """Turn a stored audit report into a prioritized, beginner-friendly action plan."""
+    prompt = (
+        f"Write the plan in: {language}\n\n"
+        "Here is the audit of my website. Tell me what to do.\n\n" + _plan_input(report)
+    )
+    return await _structured_call(PLAN_SYSTEM, prompt, PLAN_SCHEMA, max_tokens=32000, effort="high")
+
+
 def _page_brief(p: PageReport) -> dict:
     return {
         "url": p.url,
