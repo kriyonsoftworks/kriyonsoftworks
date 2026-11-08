@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Auto SEO Bot{% endblock %} · Kriyon Softworks</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="logo">K</span> Kriyon <b>Auto SEO Bot</b></a>
+  <nav>
+    <a href="/">Audit</a>
+    <a href="/content">Content</a>
+    <a href="/ranks">Rankings</a>
+  </nav>
+</header>
+<main class="wrap">
+  {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="alert ok">{{ notice }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<div id="busy" class="busy" hidden><div class="spinner"></div><p id="busy-msg">Working…</p></div>
+<script>
+  document.querySelectorAll("form[data-busy]").forEach(f => f.addEventListener("submit", () => {
+    document.getElementById("busy-msg").textContent = f.dataset.busy;
+    document.getElementById("busy").hidden = false;
+  }));
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+    navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+    b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500);
+  }));
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Rank tracking{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Google rank tracking</h1>
+  <p class="muted">Tracks where your domain ranks in Google's top 100 for each keyword.</p>
+  {% if not rank_enabled %}<div class="alert err">Set <code>SERPAPI_KEY</code> (from serpapi.com) to enable rank checks.</div>{% endif %}
+  <form method="post" action="/ranks/add" class="stack">
+    <div class="grid2">
+      <label>Domain <input name="domain" required placeholder="kriyonsoftworks.com"></label>
+      <label>Country code <input name="country" value="in" maxlength="2"></label>
+    </div>
+    <label>Keywords (one per line) <textarea name="keywords" rows="4" required placeholder="software company in india&#10;custom web development"></textarea></label>
+    <button class="ghost">Add keywords</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="row between">
+    <h2>Tracked keywords</h2>
+    <form method="post" action="/ranks/check" data-busy="Checking Google positions…">
+      <button {% if not rank_enabled or not rows %}disabled{% endif %}>Check rankings now</button>
+    </form>
+  </div>
+  {% if rows %}
+  <div class="scroll">
+  <table>
+    <tr><th>Keyword</th><th>Domain</th><th>Position</th><th>Change</th><th>Trend</th><th>Ranking URL</th><th>Checked</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><b>{{ r.kw.keyword }}</b> <span class="muted small">{{ r.kw.country|upper }}</span></td>
+      <td>{{ r.kw.domain }}</td>
+      <td>{% if r.latest %}{{ r.latest.position or '100+' }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if r.change %}<span class="{{ 'up' if r.change > 0 else 'down' }}">{{ '▲' if r.change > 0 else '▼' }} {{ r.change|abs }}</span>{% endif %}</td>
+      <td>
+        {% set pts = r.history|selectattr('position')|list %}
+        {% if pts|length > 1 %}
+        <svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="2" points="{% for h in pts %}{{ (loop.index0 * 100 / (pts|length - 1))|round(1) }},{{ ((h.position - 1) * 29 / 99)|round(1) }} {% endfor %}"/></svg>
+        {% endif %}
+      </td>
+      <td class="clip">{% if r.latest and r.latest.url %}<a href="{{ r.latest.url }}" target="_blank" rel="noopener">{{ r.latest.url }}</a>{% endif %}</td>
+      <td class="muted small">{{ r.latest.checked_at if r.latest else 'never' }}</td>
+      <td><form method="post" action="/ranks/{{ r.kw.id }}/delete"><button class="link">Remove</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <p class="muted small">Tip: schedule <code>python -m app.cli check-ranks</code> daily with cron to build ranking history automatically.</p>
+  {% else %}<p class="muted">No keywords tracked yet.</p>{% endif %}
+</section>
+{% endblock %}

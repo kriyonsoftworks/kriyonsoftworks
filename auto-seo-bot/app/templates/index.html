@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero card">
+  <h1>Audit any website</h1>
+  <p class="muted">Crawls the site, checks 20+ SEO factors and scores it out of 100. Then let Claude write the fixes.</p>
+  <form method="post" action="/audit" class="row" data-busy="Crawling and auditing the site… this can take up to a minute.">
+    <input name="url" type="text" placeholder="https://example.com" required autofocus>
+    <label class="small">Pages <input name="max_pages" type="number" min="1" max="200" value="{{ max_pages }}"></label>
+    <button>Run audit</button>
+  </form>
+  <div class="status">
+    <span class="pill {{ 'on' if ai_enabled else 'off' }}">Claude AI {{ 'connected' if ai_enabled else 'not configured' }}</span>
+    <span class="pill {{ 'on' if rank_enabled else 'off' }}">Rank tracking {{ 'connected' if rank_enabled else 'not configured' }}</span>
+  </div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Recent audits</h2>
+    {% if audits %}
+    <table>
+      <tr><th>Site</th><th>Score</th><th>Date</th></tr>
+      {% for a in audits %}
+      <tr><td><a href="/audit/{{ a.id }}">{{ a.url }}</a></td>
+          <td><span class="score s{{ (a.score // 25) }}">{{ a.score }}</span></td>
+          <td class="muted">{{ a.created_at }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No audits yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Recent articles</h2>
+    {% if articles %}
+    <table>
+      <tr><th>Keyword</th><th>Date</th></tr>
+      {% for a in articles %}
+      <tr><td><a href="/content/{{ a.id }}">{{ a.keyword }}</a></td><td class="muted">{{ a.created_at }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No articles yet. <a href="/content">Write one</a>.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

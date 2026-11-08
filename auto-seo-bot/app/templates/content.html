@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Content generator{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>AI SEO content generator</h1>
+  <p class="muted">Give Claude a keyword and it writes a complete, structured, SEO-optimized article with title, meta description and slug.</p>
+  {% if not ai_enabled %}<div class="alert err">Set <code>ANTHROPIC_API_KEY</code> to enable content generation.</div>{% endif %}
+  <form method="post" action="/content" class="stack" data-busy="Claude is researching and writing your article… this usually takes 1–3 minutes.">
+    <label>Primary keyword <input name="keyword" required placeholder="custom software development company in India"></label>
+    <div class="grid2">
+      <label>Target audience <input name="audience" placeholder="startup founders looking for a dev partner"></label>
+      <label>Brand <input name="brand" value="Kriyon Softworks"></label>
+      <label>Tone
+        <select name="tone">
+          <option>professional</option><option>friendly</option><option>technical</option>
+          <option>persuasive</option><option>conversational</option>
+        </select>
+      </label>
+      <label>Length (words) <input name="words" type="number" min="300" max="5000" value="1200"></label>
+    </div>
+    <label>Extra instructions (optional) <textarea name="extra" rows="3" placeholder="Mention our services: web apps, mobile apps, AI integration…"></textarea></label>
+    <button {% if not ai_enabled %}disabled{% endif %}>✨ Generate article</button>
+  </form>
+</section>
+{% if articles %}
+<section class="card">
+  <h2>Previous articles</h2>
+  <table>{% for a in articles %}<tr><td><a href="/content/{{ a.id }}">{{ a.keyword }}</a></td><td class="muted">{{ a.created_at }}</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
+{% endblock %}

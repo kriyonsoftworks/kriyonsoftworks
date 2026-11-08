@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Audit: {{ report.url }}{% endblock %}
+{% block content %}
+<section class="card summary">
+  <div class="gauge s{{ report.score // 25 }}"><b>{{ report.score }}</b><span>/100</span></div>
+  <div>
+    <h1>{{ report.url }}</h1>
+    <p class="muted">{{ report.pages|length }} pages crawled · {{ created }}</p>
+    <div class="counts">
+      <span class="sev critical">{{ report.counts.critical }} critical</span>
+      <span class="sev warning">{{ report.counts.warning }} warnings</span>
+      <span class="sev info">{{ report.counts.info }} notices</span>
+    </div>
+    <div class="row">
+      <form method="post" action="/audit/{{ audit_id }}/meta" data-busy="Claude is writing optimized meta tags…">
+        <button {% if not ai_enabled %}disabled title="Set ANTHROPIC_API_KEY"{% endif %}>✨ Auto-fix meta tags with AI</button>
+      </form>
+      <form method="post" action="/audit" data-busy="Re-crawling the site…">
+        <input type="hidden" name="url" value="{{ report.url }}">
+        <input type="hidden" name="max_pages" value="{{ report.pages|length if report.pages|length > 1 else 25 }}">
+        <button class="ghost">Re-run audit</button>
+      </form>
+      <a class="btn ghost" href="/audit/{{ audit_id }}/export.json">Export JSON</a>
+    </div>
+  </div>
+</section>
+
+{% if meta %}
+<section class="card" id="meta">
+  <h2>AI meta tag fixes</h2>
+  <p class="muted">Paste these into each page's &lt;head&gt;.</p>
+  {% for s in meta %}
+  <details {% if loop.first %}open{% endif %}>
+    <summary><b>{{ s.url }}</b> <span class="muted">· keyword: {{ s.focus_keyword }}</span></summary>
+    <dl class="kv">
+      <dt>Title <small>({{ s.title|length }})</small></dt><dd>{{ s.title }}</dd>
+      <dt>Description <small>({{ s.meta_description|length }})</small></dt><dd>{{ s.meta_description }}</dd>
+      <dt>H1</dt><dd>{{ s.h1 }}</dd>
+      <dt>Why</dt><dd class="muted">{{ s.notes }}</dd>
+    </dl>
+    <div class="code"><button class="copy" data-copy="snip{{ loop.index }}">Copy</button><pre id="snip{{ loop.index }}">{{ s.snippet }}</pre></div>
+  </details>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Issues ({{ report.all_issues|length }})</h2>
+  <div class="filters">
+    <label><input type="checkbox" checked data-sev="critical"> Critical</label>
+    <label><input type="checkbox" checked data-sev="warning"> Warnings</label>
+    <label><input type="checkbox" checked data-sev="info"> Notices</label>
+  </div>
+  <table class="issues">
+    {% for i in report.all_issues %}
+    <tr data-sev="{{ i.severity }}">
+      <td><span class="sev {{ i.severity }}">{{ i.severity }}</span></td>
+      <td>{{ i.message }}{% if i.url %}<br><a class="muted small" href="{{ i.url }}" target="_blank" rel="noopener">{{ i.url }}</a>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td>No issues found. 🎉</td></tr>{% endfor %}
+  </table>
+</section>
+
+<section class="card">
+  <h2>Pages</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>URL</th><th>Status</th><th>Time</th><th>Words</th><th>Title</th><th>Issues</th></tr>
+    {% for p in report.pages %}
+    <tr>
+      <td><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.url }}</a></td>
+      <td>{{ p.status or '—' }}</td><td>{{ p.load_ms }} ms</td><td>{{ p.word_count }}</td>
+      <td class="clip">{{ p.title or '—' }}</td><td>{{ p.issues|length }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+<script>
+  document.querySelectorAll(".filters input").forEach(cb => cb.addEventListener("change", () => {
+    document.querySelectorAll(`.issues tr[data-sev="${cb.dataset.sev}"]`).forEach(r => r.hidden = !cb.checked);
+  }));
+</script>
+{% endblock %}

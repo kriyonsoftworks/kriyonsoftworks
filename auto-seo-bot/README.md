@@ -1,0 +1,82 @@
+# Kriyon Auto SEO Bot
+
+An all-in-one SEO automation dashboard by **Kriyon Softworks**. Enter a website and the bot will:
+
+| Feature | What it does |
+|---|---|
+| 🔍 **Site audit** | Crawls up to 200 pages and checks 20+ SEO factors: titles, meta descriptions, H1/H2, alt text, canonical, noindex, viewport, Open Graph, JSON-LD schema, `lang`, thin content, slow or heavy pages, broken internal and external links, duplicate titles and descriptions, HTTPS, robots.txt and sitemap.xml. Gives a score out of 100. |
+| ✨ **AI meta-tag fixes** | One click: Claude rewrites the title, meta description, H1, Open Graph tags and JSON-LD for the pages with the most issues, as copy-paste-ready HTML. |
+| ✍️ **AI content generator** | Give a keyword, audience and tone, and Claude writes a full SEO article (title, meta description, slug, secondary keywords, Markdown body with FAQ). Download it as `.md`. |
+| 📈 **Rank tracking** | Tracks your domain's Google position (top 100) per keyword and country, with change arrows and a trend sparkline. |
+| 🔌 **JSON API + CLI** | `POST /api/audit` for integrations; `python -m app.cli` for cron jobs and CI. |
+
+## Quick start
+
+```bash
+cd auto-seo-bot
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env         # then fill in your keys
+export $(grep -v '^#' .env | xargs)
+uvicorn app.main:app --reload
+```
+
+Open http://localhost:8000.
+
+### API keys
+
+| Variable | Needed for | Where to get it |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | AI meta tags + content generation | https://console.anthropic.com |
+| `SERPAPI_KEY` | Google rank tracking | https://serpapi.com |
+
+The site audit works with **no keys at all**. AI and rank features show a clear message until their key is set.
+
+Optional settings: `SEO_BOT_MODEL` (default `claude-opus-5-5`), `SEO_BOT_MAX_PAGES` (default 25), `SEO_BOT_DB` (default `seo_bot.db`).
+
+## Docker
+
+```bash
+docker build -t kriyon-seo-bot .
+docker run -p 8000:8000 -v seo-data:/data \
+  -e ANTHROPIC_API_KEY=... -e SERPAPI_KEY=... kriyon-seo-bot
+```
+
+## Automation
+
+```bash
+# Audit from the terminal (add --json for machine-readable output)
+python -m app.cli audit https://example.com --pages 30
+
+# Check all tracked keywords: run daily with cron to build ranking history
+0 6 * * * cd /path/to/auto-seo-bot && python -m app.cli check-ranks
+```
+
+JSON API:
+
+```bash
+curl -X POST localhost:8000/api/audit -H 'content-type: application/json' \
+  -d '{"url": "https://example.com", "max_pages": 10}'
+```
+
+## Project layout
+
+```
+app/
+  main.py          FastAPI routes (dashboard + JSON API)
+  crawler.py       async same-domain crawler, robots/sitemap, broken links
+  auditor.py       rule-based SEO checks and scoring
+  ai.py            Claude integration (meta tags, articles)
+  rank_tracker.py  Google positions via SerpAPI
+  db.py            SQLite storage
+  cli.py           command-line interface
+  templates/       Jinja2 HTML pages
+tests/             pytest suite (includes an end-to-end crawl of a local test site)
+```
+
+## Notes
+
+- AI calls use Claude with structured JSON output, so results always come back in a usable format. If Claude declines a request, the API automatically retries it on a fallback model (`fallbacks: "default"`).
+- Claude is told not to invent statistics, prices, reviews or addresses. Still, review AI content before you publish it.
+- Rank tracking uses SerpAPI instead of scraping Google directly, because scraping breaks Google's terms and gets blocked.
+- Run the tests with `pytest`.

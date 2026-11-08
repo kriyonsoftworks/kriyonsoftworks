@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="muted">Keyword: <b>{{ keyword }}</b> · {{ created }}</p>
+  <dl class="kv">
+    <dt>SEO title <small>({{ article.title|length }})</small></dt><dd>{{ article.title }}</dd>
+    <dt>Meta description <small>({{ article.meta_description|length }})</small></dt><dd>{{ article.meta_description }}</dd>
+    <dt>Slug</dt><dd><code>/{{ article.slug }}</code></dd>
+    <dt>Secondary keywords</dt><dd>{% for k in article.secondary_keywords %}<span class="pill">{{ k }}</span> {% endfor %}</dd>
+  </dl>
+  <div class="row">
+    <a class="btn" href="/content/{{ article_id }}.md">Download Markdown</a>
+    <button class="ghost" data-copy="raw">Copy</button>
+  </div>
+</section>
+<section class="card article">{{ preview|safe }}</section>
+<pre id="raw" hidden>{{ article.markdown }}</pre>
+{% endblock %}
