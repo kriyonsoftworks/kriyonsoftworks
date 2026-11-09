@@ -90,7 +90,7 @@ FAKE_PLAN = {
 
 def test_action_plan_flow(client, site_url, monkeypatch):
     from app import ai
-    client.post("/audit", data={"url": site_url, "max_pages": 3})
+    client.post("/audit", data={"url": site_url, "max_pages": 10})
 
     assert "Tell me what to do" in client.get("/audit/1").text
 
@@ -119,3 +119,20 @@ def test_action_plan_flow(client, site_url, monkeypatch):
     assert client.get("/audit/1/export.json").json()["action_plan"]["biggest_problem"] == "No HTTPS."
     assert 'value="app development cost"' not in client.get("/content").text
     assert 'value="app development cost"' in client.get("/content?keyword=app development cost").text
+
+
+def test_respects_robots_and_groups_links(client, site_url):
+    client.post("/audit", data={"url": site_url, "max_pages": 10})
+    data = client.get("/audit/1/export.json").json()["report"]
+    urls = {p["url"] for p in data["pages"]}
+    assert site_url + "private/secret.html" not in urls
+    assert data["skipped_by_robots"] == [site_url + "private/secret.html"]
+
+    issues = data["all_issues"]
+    broken = [i for i in issues if i["code"] == "broken_link"]
+    assert len(broken) == 1 and "found on 2 pages" in broken[0]["message"]
+    # An unreachable outside link is a gentle notice, not a "broken link".
+    unchecked = [i for i in issues if i["code"] == "unchecked_links"]
+    assert len(unchecked) == 1 and unchecked[0]["severity"] == "info"
+    assert "127.0.0.1:1/down" in unchecked[0]["message"]
+    assert "skipped (blocked by your robots.txt" in client.get("/audit/1").text

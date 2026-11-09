@@ -6,6 +6,7 @@ import asyncio
 import time
 from dataclasses import dataclass, field
 from urllib.parse import urldefrag, urljoin, urlparse
+from urllib.robotparser import RobotFileParser
 
 import httpx
 from bs4 import BeautifulSoup
@@ -38,6 +39,8 @@ class CrawlResult:
     sitemap_found: bool
     https: bool
     broken_links: list[tuple[str, str, int]]  # (source page, link, status)
+    unreachable_links: list[tuple[str, str]] = field(default_factory=list)  # (source page, link)
+    skipped_by_robots: list[str] = field(default_factory=list)
 
 
 def normalize_url(url: str) -> str:
@@ -122,6 +125,13 @@ async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True
             isinstance(sitemap_resp, httpx.Response) and sitemap_resp.status_code == 200
         ) or bool(robots_txt and "sitemap:" in robots_txt.lower())
 
+        robots = RobotFileParser()
+        robots.parse((robots_txt or "").splitlines())
+
+        def allowed(url: str) -> bool:
+            return robots.can_fetch(USER_AGENT, url)
+
+        skipped: list[str] = []
         queue: list[str] = [start_url]
         seen: set[str] = {start_url}
         pages: list[Page] = []
@@ -137,7 +147,10 @@ async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True
                     for link in page.internal_links:
                         if link not in seen and not link.lower().endswith(SKIP_EXTENSIONS):
                             seen.add(link)
-                            queue.append(link)
+                            if allowed(link):
+                                queue.append(link)
+                            else:
+                                skipped.append(link)  # site owner asked bots not to crawl it
                 pages.append(page)
 
         # Broken links: crawled pages that failed + a sample of external links.
@@ -153,11 +166,19 @@ async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True
             externals = list(dict.fromkeys(l for p in pages for l in p.external_links))[:40]
             statuses = await asyncio.gather(*(_check_link(client, l) for l in externals))
             ext_status = dict(zip(externals, statuses))
+            unreachable: list[tuple[str, str]] = []
             for p in pages:
                 for link in p.external_links:
                     s = ext_status.get(link)
-                    if s is not None and (s == 0 or s >= 400):
+                    if s == 0:
+                        # No response: could be a firewall or a site that blocks bots,
+                        # so don't call it broken.
+                        unreachable.append((p.url, link))
+                    elif s is not None and s >= 400 and s not in (401, 403, 429, 999):
+                        # 401/403/429/999 usually mean "bots not welcome", not broken.
                         broken.append((p.url, link, s))
+        else:
+            unreachable = []
 
     return CrawlResult(
         start_url=start_url,
@@ -166,4 +187,6 @@ async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True
         sitemap_found=sitemap_found,
         https=root.scheme == "https",
         broken_links=broken,
+        unreachable_links=unreachable,
+        skipped_by_robots=skipped,
     )

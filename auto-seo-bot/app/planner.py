@@ -27,7 +27,7 @@ TIME = {
     "img_missing_alt": "2 minutes per image", "thin_content": "1-2 hours per page",
     "missing_viewport": "30 minutes", "slow_page": "2-4 hours", "heavy_page": "2-4 hours",
     "missing_sitemap": "15 minutes", "missing_robots": "10 minutes", "missing_canonical": "30 minutes",
-    "missing_og": "30 minutes", "missing_schema": "1 hour", "missing_lang": "5 minutes",
+    "missing_og": "30 minutes", "unchecked_links": "5 minutes", "missing_schema": "1 hour", "missing_lang": "5 minutes",
 }
 
 TITLES = {
@@ -59,6 +59,7 @@ TITLES = {
     "missing_og": "Add social sharing previews",
     "missing_schema": "Add structured data for Google",
     "missing_lang": "Set the page language",
+    "unchecked_links": "Check a few outside links by hand",
 }
 
 # Extra "how" steps that point to the bot's own tools.

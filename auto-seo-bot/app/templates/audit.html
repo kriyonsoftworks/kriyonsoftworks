@@ -5,7 +5,7 @@
   <div class="gauge s{{ report.score // 25 }}"><b>{{ report.score }}</b><span>/100</span></div>
   <div>
     <h1>{{ report.url }}</h1>
-    <p class="muted">{{ report.pages|length }} pages crawled · {{ created }}</p>
+    <p class="muted">{{ report.pages|length }} pages crawled{% if report.duplicates %} · {{ report.duplicates|length }} duplicate versions ignored (they point Google to the main page){% endif %}{% if report.skipped_by_robots %} · {{ report.skipped_by_robots|length }} skipped (blocked by your robots.txt, as they should be){% endif %} · {{ created }}</p>
     <div class="counts">
       <span class="sev critical">{{ report.counts.critical }} critical</span>
       <span class="sev warning">{{ report.counts.warning }} warnings</span>

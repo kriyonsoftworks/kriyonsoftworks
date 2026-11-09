@@ -163,6 +163,12 @@ HELP: dict[str, tuple[str, str, str, str]] = {
         "Update the link to the correct page or remove it.",
         "You (website editor)",
     ),
+    "unchecked_links": (
+        "The bot couldn't reach some links to other websites, so it couldn't check them.",
+        "Usually they're fine: some sites (like WhatsApp or LinkedIn) block bots. But a dead link would annoy visitors.",
+        "Click each listed link in your browser. If it opens, nothing to do. If not, fix or remove it.",
+        "You (website editor)",
+    ),
     "duplicate_title": (
         "Several pages have exactly the same title.",
         "Google can't tell which page to show, so they compete against each other.",

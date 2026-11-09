@@ -52,3 +52,17 @@ def test_extract_links_splits_internal_external():
 
 def test_normalize_url():
     assert normalize_url("https://X.com#frag") == "https://x.com/"
+
+
+def test_canonical_duplicates_are_ignored():
+    from app.auditor import audit
+    from app.crawler import CrawlResult
+    html = '<html><head><title>Shop</title><link rel="canonical" href="https://x.com/shop"></head></html>'
+    pages = [
+        Page(url="https://x.com/shop", status=200, load_ms=1, html=html),
+        Page(url="https://x.com/shop?order=name", status=200, load_ms=1, html=html),
+    ]
+    rep = audit(CrawlResult("https://x.com/shop", pages, "User-agent: *", True, True, []))
+    assert [p.url for p in rep.pages] == ["https://x.com/shop"]
+    assert rep.duplicates == [{"url": "https://x.com/shop?order=name", "canonical": "https://x.com/shop"}]
+    assert not any(i.code == "duplicate_title" for i in rep.all_issues)

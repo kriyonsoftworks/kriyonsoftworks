@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 
+from urllib.parse import urljoin
+
 from bs4 import BeautifulSoup
 
-from .crawler import CrawlResult, Page
+from .crawler import CrawlResult, Page, normalize_url
 
 TITLE_MIN, TITLE_MAX = 30, 60
 DESC_MIN, DESC_MAX = 70, 160
@@ -53,6 +55,7 @@ class AuditReport:
     score: int
     pages: list[PageReport]
     site_issues: list[Issue]
+    duplicates: list[dict] = field(default_factory=list)  # pages pointing to another canonical URL
 
     @property
     def all_issues(self) -> list[Issue]:
@@ -178,8 +181,23 @@ def site_checks(result: CrawlResult, pages: list[PageReport]) -> list[Issue]:
     if not result.sitemap_found:
         issues.append(Issue("warning", "missing_sitemap", "No sitemap.xml found"))
 
+    # One issue per broken link, not one per page it appears on.
+    by_link: dict[str, list] = {}
     for source, link, status in result.broken_links:
-        issues.append(Issue("warning", "broken_link", f"Broken link → {link} (HTTP {status or 'no response'})", source))
+        by_link.setdefault(link, [status, []])[1].append(source)
+    for link, (status, sources) in by_link.items():
+        msg = f"Broken link → {link} (HTTP {status or 'no response'})"
+        if len(sources) > 1:
+            msg += f", found on {len(sources)} pages"
+        issues.append(Issue("warning", "broken_link", msg, sources[0]))
+
+    unreachable = sorted({link for _, link in result.unreachable_links})
+    if unreachable:
+        issues.append(Issue(
+            "info", "unchecked_links",
+            f"{len(unreachable)} external link(s) could not be checked (no response): "
+            + ", ".join(unreachable[:5]) + ". Open them in your browser to confirm they work.",
+        ))
 
     for field_name, code, label in (
         ("title", "duplicate_title", "title"),
@@ -199,8 +217,24 @@ def score(issues: list[Issue], page_count: int) -> int:
     return max(0, min(100, round(100 - per_page)))
 
 
+def canonical_target(report: PageReport) -> str | None:
+    """If the page says its official version lives at another URL, return that URL."""
+    if not report.canonical:
+        return None
+    target = normalize_url(urljoin(report.url, report.canonical))
+    return target if target != normalize_url(report.url) else None
+
+
 def audit(result: CrawlResult) -> AuditReport:
-    pages = [analyze_page(p) for p in result.pages]
+    pages, duplicates = [], []
+    for p in result.pages:
+        report = analyze_page(p)
+        target = canonical_target(report) if p.status == 200 else None
+        if target:
+            # e.g. /shop?order=name+asc -> /shop. Google ignores these copies, so do we.
+            duplicates.append({"url": report.url, "canonical": target})
+        else:
+            pages.append(report)
     site_issues = site_checks(result, pages)
     all_issues = site_issues + [i for p in pages for i in p.issues]
     return AuditReport(
@@ -208,4 +242,5 @@ def audit(result: CrawlResult) -> AuditReport:
         score=score(all_issues, len(pages)),
         pages=pages,
         site_issues=site_issues,
+        duplicates=duplicates,
     )

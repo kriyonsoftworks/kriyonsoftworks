@@ -62,6 +62,7 @@ async def run_audit(url: str, max_pages: int) -> int:
     data["all_issues"] = [i.__dict__ for i in report.all_issues]
     data["robots_txt"] = result.robots_txt
     data["sitemap_found"] = result.sitemap_found
+    data["skipped_by_robots"] = result.skipped_by_robots
     return db.save_audit(report.url, report.score, data)
 
 
