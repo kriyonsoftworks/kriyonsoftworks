@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from . import ai, db, rank_tracker
 from .help import explain
+from .planner import basic_plan
 from .auditor import audit
 from .crawler import crawl
 
@@ -45,11 +46,12 @@ def render(request: Request, name: str, **ctx) -> HTMLResponse:
 
 
 def redirect(path: str, error: str | None = None, notice: str | None = None) -> RedirectResponse:
+    path, hash_sign, fragment = path.partition("#")  # query must come before #fragment
     if error:
         path += ("&" if "?" in path else "?") + "error=" + quote(error)
     if notice:
         path += ("&" if "?" in path else "?") + "notice=" + quote(notice)
-    return RedirectResponse(path, status_code=303)
+    return RedirectResponse(path + hash_sign + fragment, status_code=303)
 
 
 async def run_audit(url: str, max_pages: int) -> int:
@@ -117,10 +119,15 @@ async def audit_plan(audit_id: int, language: str = Form("English")):
     report, _, _ = load_audit(audit_id)
     if language not in LANGUAGES:
         language = "English"
+    if not ai.ai_enabled():
+        # No Claude key: build the free rule-based plan instead.
+        db.save_plan(audit_id, basic_plan(report))
+        return redirect(f"/audit/{audit_id}#plan", notice="Your basic SEO action plan is ready.")
     try:
         plan = await ai.action_plan(report, language)
     except ai.AIError as exc:
         return redirect(f"/audit/{audit_id}", error=str(exc))
+    plan["source"] = "ai"
     db.save_plan(audit_id, plan)
     return redirect(f"/audit/{audit_id}#plan", notice="Your SEO action plan is ready.")
 

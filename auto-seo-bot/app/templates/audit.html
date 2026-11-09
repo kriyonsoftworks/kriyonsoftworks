@@ -28,7 +28,8 @@
 
 <section class="card advisor" id="plan">
   {% if plan %}
-  <h2>🧭 Your SEO action plan</h2>
+  <h2>🧭 Your SEO action plan {% if plan.source == 'basic' %}<span class="pill">Basic plan · free</span>{% else %}<span class="pill on">AI plan</span>{% endif %}</h2>
+  {% if plan.source == 'basic' %}<p class="muted small">This plan was made without AI. Add a Claude API key for a personal plan with article ideas, keywords to track, and more languages.</p>{% endif %}
   <p class="lead">{{ plan.summary }}</p>
   <p><b>Biggest problem:</b> {{ plan.biggest_problem }}</p>
 
@@ -75,11 +76,12 @@
   {% endif %}
   {% else %}
   <h2>🧭 Don't know SEO? Let the bot tell you what to do</h2>
-  <p class="muted">Claude reads this audit and writes a simple, step-by-step plan: what to fix first, how to do it, who should do it, and which articles to write.</p>
+  <p class="muted">The bot reads this audit and writes a simple, step-by-step plan: what to fix first, how to do it, and who should do it.
+  {% if ai_enabled %}Claude also suggests articles to write and keywords to track.{% else %}This basic plan is free. Add a Claude API key for a smarter, personal plan.{% endif %}</p>
   {% endif %}
   <form method="post" action="/audit/{{ audit_id }}/plan" class="row" data-busy="Your SEO advisor is reading the audit and writing your plan… (1-2 minutes)">
-    <select name="language" style="width:auto">{% for l in languages %}<option>{{ l }}</option>{% endfor %}</select>
-    <button {% if not ai_enabled %}disabled title="Set ANTHROPIC_API_KEY"{% endif %}>{{ '🔄 Rewrite plan' if plan else '🧭 Tell me what to do' }}</button>
+    {% if ai_enabled %}<select name="language" style="width:auto">{% for l in languages %}<option>{{ l }}</option>{% endfor %}</select>{% endif %}
+    <button>{{ '🔄 Rewrite plan' if plan else '🧭 Tell me what to do' }}</button>
   </form>
 </section>
 

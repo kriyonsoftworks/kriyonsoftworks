@@ -92,10 +92,20 @@ def test_action_plan_flow(client, site_url, monkeypatch):
     from app import ai
     client.post("/audit", data={"url": site_url, "max_pages": 3})
 
+    assert "Tell me what to do" in client.get("/audit/1").text
+
+    # No Claude key: the free rule-based plan is used.
     r = client.post("/audit/1/plan", data={"language": "English"})
-    assert "ANTHROPIC_API_KEY is not set" in r.text
-    assert "Tell me what to do" in r.text
+    assert "Your basic SEO action plan is ready" in r.text
+    assert "Basic plan · free" in r.text
+    assert "Turn on HTTPS" in r.text and "Fix or redirect error pages" in r.text
     assert "How to fix:" in r.text  # beginner help works without any key
+    plan = client.get("/audit/1/export.json").json()["action_plan"]
+    assert plan["source"] == "basic"
+    assert plan["steps"][0]["impact"] == "high"
+    assert len(plan["this_month"]) == 4
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "dummy")
 
     seen = {}
     async def fake_plan(report, language):
@@ -104,7 +114,7 @@ def test_action_plan_flow(client, site_url, monkeypatch):
     monkeypatch.setattr(ai, "action_plan", fake_plan)
     r = client.post("/audit/1/plan", data={"language": "Hindi"})
     assert seen["language"] == "Hindi"
-    assert "Your SEO action plan" in r.text and "Turn on HTTPS" in r.text
+    assert "AI plan" in r.text and "Turn on HTTPS" in r.text
     assert "How much does an app cost?" in r.text
     assert client.get("/audit/1/export.json").json()["action_plan"]["biggest_problem"] == "No HTTPS."
     assert 'value="app development cost"' not in client.get("/content").text

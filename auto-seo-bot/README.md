@@ -5,7 +5,7 @@ An all-in-one SEO automation dashboard by **Kriyon Softworks**. Enter a website 
 | Feature | What it does |
 |---|---|
 | 🔍 **Site audit** | Crawls up to 200 pages and checks 20+ SEO factors: titles, meta descriptions, H1/H2, alt text, canonical, noindex, viewport, Open Graph, JSON-LD schema, `lang`, thin content, slow or heavy pages, broken internal and external links, duplicate titles and descriptions, HTTPS, robots.txt and sitemap.xml. Gives a score out of 100. |
-| 🧭 **AI SEO advisor** | Made for people who don't know SEO. Click **"Tell me what to do"** and Claude turns the audit into a simple, prioritized plan: what to fix first, step-by-step instructions, who should do it (you or a developer), time needed, quick wins, a 4-week schedule, articles to publish and keywords to track. Available in English, Hindi, Hinglish, Marathi, Gujarati, Tamil and Telugu. |
+| 🧭 **AI SEO advisor** | Made for people who don't know SEO. Click **"Tell me what to do"** and the bot turns the audit into a simple, prioritized plan: what to fix first, step-by-step instructions, who should do it (you or a developer), time needed, quick wins, a 4-week schedule, articles to publish and keywords to track. **Works without any API key** (free basic plan); with a Claude key the plan becomes personal, with article ideas and keyword suggestions, in English, Hindi, Hinglish, Marathi, Gujarati, Tamil or Telugu. |
 | 💡 **Plain-language help** | Every problem has a "What does this mean & how to fix?" explanation. Works without any API key. |
 | ✨ **AI meta-tag fixes** | One click: Claude rewrites the title, meta description, H1, Open Graph tags and JSON-LD for the pages with the most issues, as copy-paste-ready HTML. |
 | ✍️ **AI content generator** | Give a keyword, audience and tone, and Claude writes a full SEO article (title, meta description, slug, secondary keywords, Markdown body with FAQ). Download it as `.md`. |
@@ -41,7 +41,14 @@ Open http://localhost:8000.
 | `ANTHROPIC_API_KEY` | AI meta tags + content generation | https://console.anthropic.com |
 | `SERPAPI_KEY` | Google rank tracking | https://serpapi.com |
 
-The site audit works with **no keys at all**. AI and rank features show a clear message until their key is set.
+Without any key, the bot still audits sites, scores them, explains every problem and writes a **free basic action plan**.
+
+| Feature | No key | With `ANTHROPIC_API_KEY` | With `SERPAPI_KEY` |
+|---|---|---|---|
+| Site audit, score, plain-language help | ✅ | ✅ | ✅ |
+| "Tell me what to do" plan | ✅ basic (free) | ✅ personal AI plan | |
+| Auto-fix meta tags, content writer | | ✅ | |
+| Google rank tracking | | | ✅ |
 
 Optional settings: `SEO_BOT_MODEL` (default `claude-opus-5-5`), `SEO_BOT_MAX_PAGES` (default 25), `SEO_BOT_DB` (default `seo_bot.db`).
 
@@ -78,6 +85,7 @@ app/
   crawler.py       async same-domain crawler, robots/sitemap, broken links
   auditor.py       rule-based SEO checks and scoring
   help.py          plain-language explanation for every issue
+  planner.py       free rule-based action plan (no API key needed)
   ai.py            Claude integration (action plan, meta tags, articles)
   rank_tracker.py  Google positions via SerpAPI
   db.py            SQLite storage

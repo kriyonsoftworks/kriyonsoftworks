@@ -36,3 +36,33 @@ def test_every_issue_code_has_plain_language_help():
     codes = set(re.findall(r'(?:add|Issue)\(\s*"(?:critical|warning|info)",\s*(?:"([a-z_0-9]+)"|code)', src)) - {""}
     codes |= {"duplicate_title", "duplicate_description"}
     assert codes and codes <= set(HELP), codes - set(HELP)
+
+
+def test_basic_plan_orders_urgent_first_and_groups():
+    from app.planner import basic_plan
+    issues = [
+        {"severity": "info", "code": "missing_og", "message": "m", "url": "https://x.com/a"},
+        {"severity": "warning", "code": "img_missing_alt", "message": "m", "url": "https://x.com/a"},
+        {"severity": "warning", "code": "img_missing_alt", "message": "m", "url": "https://x.com/b"},
+        {"severity": "critical", "code": "missing_title", "message": "m", "url": "https://x.com/a"},
+        {"severity": "critical", "code": "robots_blocks_all", "message": "m", "url": None},
+    ]
+    plan = basic_plan({"score": 40, "counts": {"critical": 2}, "pages": [{}, {}], "all_issues": issues})
+    titles = [s["title"] for s in plan["steps"]]
+    assert titles[0].startswith("URGENT")
+    assert titles[1] == "Add page titles"
+    assert titles[2] == "Describe your images (alt text) (2 found)"
+    assert plan["steps"][2]["pages"] == ["https://x.com/a", "https://x.com/b"]
+    assert plan["steps"][-1]["impact"] == "low"
+    assert plan["quick_wins"]
+
+
+def test_basic_plan_no_issues():
+    from app.planner import basic_plan
+    plan = basic_plan({"score": 100, "counts": {}, "pages": [{}], "all_issues": []})
+    assert plan["steps"] == [] and "good shape" in plan["summary"]
+
+
+def test_sentences_keep_eg_together():
+    from app.planner import _sentences
+    assert _sentences("Do it, e.g. like this. Then that.") == ["Do it, e.g. like this.", "Then that."]
