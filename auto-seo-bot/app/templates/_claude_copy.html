@@ -1,0 +1,13 @@
+{# Usage: set prompt_id, prompt_text, label, and optionally lang_select / form_id. #}
+<div class="claude-copy">
+  <div class="row">
+    {% if lang_select %}<select id="{{ prompt_id }}-lang" class="auto">{% for l in languages %}<option>{{ l }}</option>{% endfor %}</select>{% endif %}
+    <button type="button" class="ghost" data-prompt="{{ prompt_id }}"
+      {% if lang_select %}data-lang="{{ prompt_id }}-lang" data-marker="{{ language_marker }}"{% endif %}
+      {% if form_id %}data-form="{{ form_id }}"{% endif %}>📋 {{ label }}</button>
+    <a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude.ai ↗</a>
+  </div>
+  <p class="copied small" hidden>✅ Copied! Open Claude.ai, paste it into a new chat (Ctrl+V or long-press → Paste) and send.</p>
+  <p class="manual small" hidden>Your browser blocked copying. Select all the text below (Ctrl+A), copy it (Ctrl+C), and paste it into Claude.ai.</p>
+  <textarea id="{{ prompt_id }}" class="prompt-text" rows="8" readonly hidden>{{ prompt_text }}</textarea>
+</div>

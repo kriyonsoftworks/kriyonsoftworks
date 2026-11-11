@@ -43,12 +43,23 @@ Open http://localhost:8000.
 
 Without any key, the bot still audits sites, scores them, explains every problem and writes a **free basic action plan**.
 
-| Feature | No key | With `ANTHROPIC_API_KEY` | With `SERPAPI_KEY` |
-|---|---|---|---|
-| Site audit, score, plain-language help | ✅ | ✅ | ✅ |
-| "Tell me what to do" plan | ✅ basic (free) | ✅ personal AI plan | |
-| Auto-fix meta tags, content writer | | ✅ | |
-| Google rank tracking | | | ✅ |
+| Feature | No key | No key + Claude Pro plan | With `ANTHROPIC_API_KEY` | With `SERPAPI_KEY` |
+|---|---|---|---|---|
+| Site audit, score, plain-language help | ✅ | ✅ | ✅ | ✅ |
+| "Tell me what to do" plan | ✅ basic (free) | ✅ AI plan via copy-paste | ✅ AI plan, automatic | |
+| Meta-tag fixes, content writer | | ✅ via copy-paste | ✅ automatic | |
+| Google rank tracking | | | | ✅ |
+
+### Free AI with your Claude Pro plan
+
+A Claude Pro subscription does not include API credit, but it does include Claude on claude.ai.
+The bot uses that: next to every AI feature there is a **📋 Copy … for Claude.ai** button.
+
+1. Click it. The bot copies a ready-made request containing your audit data (or article details).
+2. Click **Open Claude.ai ↗**, paste into a new chat (Ctrl+V) and send.
+3. Claude replies with your personal plan, paste-ready meta tags, or the full article.
+
+No API key and no extra cost; Claude Pro's normal usage limits apply.
 
 Optional settings: `SEO_BOT_MODEL` (default `claude-opus-5-5`), `SEO_BOT_MAX_PAGES` (default 25), `SEO_BOT_DB` (default `seo_bot.db`).
 
@@ -86,6 +97,7 @@ app/
   auditor.py       rule-based SEO checks and scoring
   help.py          plain-language explanation for every issue
   planner.py       free rule-based action plan (no API key needed)
+  prompts.py       ready-to-paste requests for claude.ai (free with a Claude Pro plan)
   ai.py            Claude integration (action plan, meta tags, articles)
   rank_tracker.py  Google positions via SerpAPI
   db.py            SQLite storage

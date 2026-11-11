@@ -136,3 +136,30 @@ def test_respects_robots_and_groups_links(client, site_url):
     assert len(unchecked) == 1 and unchecked[0]["severity"] == "info"
     assert "127.0.0.1:1/down" in unchecked[0]["message"]
     assert "skipped (blocked by your robots.txt" in client.get("/audit/1").text
+
+
+def test_copy_for_claude_ai_prompts(client, site_url):
+    import html as _html
+    client.post("/audit", data={"url": site_url, "max_pages": 10})
+    page = _html.unescape(client.get("/audit/1").text)
+    assert "Copy plan request for Claude.ai" in page
+    assert "Copy meta-tag request for Claude.ai" in page  # shown because no API key
+    assert "Write the plan in: [[LANGUAGE]]" in page
+    assert "https://claude.ai/new" in page
+    # The request carries the real audit data.
+    assert site_url + "blog/post.html" in page and "Missing meta description" in page
+
+    content = _html.unescape(client.get("/content").text)
+    assert "Copy article request for Claude.ai" in content and "Primary keyword: [[KEYWORD]]" in content
+    assert "Generate article</button>" not in content  # no API key: only the free option
+
+
+def test_prompt_builders():
+    from app.prompts import LANGUAGE_MARKER, meta_prompt, plan_prompt
+    report = {"url": "https://x.com/", "score": 50, "counts": {}, "site_issues": [{"message": "No sitemap.xml found"}],
+              "pages": [{"url": "https://x.com/", "status": 200, "title": "T", "meta_description": "", "h1": [],
+                         "word_count": 5, "issues": [{"message": "Missing meta description"}], "text_excerpt": "We build apps"}]}
+    p = plan_prompt(report)
+    assert LANGUAGE_MARKER in p and "No sitemap.xml found" in p and "## Quick wins" in p
+    m = meta_prompt(report)
+    assert "We build apps" in m and "application/ld+json" in m

@@ -4,8 +4,8 @@
 <section class="card">
   <h1>AI SEO content generator</h1>
   <p class="muted">Give Claude a keyword and it writes a complete, structured, SEO-optimized article with title, meta description and slug.</p>
-  {% if not ai_enabled %}<div class="alert err">Set <code>ANTHROPIC_API_KEY</code> to enable content generation.</div>{% endif %}
-  <form method="post" action="/content" class="stack" data-busy="Claude is researching and writing your article… this usually takes 1–3 minutes.">
+  {% if not ai_enabled %}<div class="alert info-box">💡 <b>Have Claude Pro?</b> Fill in the form, click <b>Copy article request for Claude.ai</b>, and paste it into Claude.ai. You get the full article free with your plan. (Automatic writing here needs an <code>ANTHROPIC_API_KEY</code> with API credit.)</div>{% endif %}
+  <form id="content-form" method="post" action="/content" class="stack" data-busy="Claude is researching and writing your article… this usually takes 1–3 minutes.">
     <label>Primary keyword <input name="keyword" required value="{{ request.query_params.get('keyword', '') }}" placeholder="custom software development company in India"></label>
     <div class="grid2">
       <label>Target audience <input name="audience" placeholder="startup founders looking for a dev partner"></label>
@@ -19,8 +19,9 @@
       <label>Length (words) <input name="words" type="number" min="300" max="5000" value="1200"></label>
     </div>
     <label>Extra instructions (optional) <textarea name="extra" rows="3" placeholder="Mention our services: web apps, mobile apps, AI integration…"></textarea></label>
-    <button {% if not ai_enabled %}disabled{% endif %}>✨ Generate article</button>
+    {% if ai_enabled %}<button>✨ Generate article</button>{% endif %}
   </form>
+  {% with prompt_id="prompt-article", prompt_text=article_prompt, label="Copy article request for Claude.ai", lang_select=False, form_id="content-form" %}{% include "_claude_copy.html" %}{% endwith %}
 </section>
 {% if articles %}
 <section class="card">

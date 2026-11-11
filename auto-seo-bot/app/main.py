@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from . import ai, db, rank_tracker
 from .help import explain
 from .planner import basic_plan
+from .prompts import LANGUAGE_MARKER, article_prompt_template, meta_prompt, plan_prompt
 from .auditor import audit
 from .crawler import crawl
 
@@ -112,6 +113,7 @@ async def view_audit(request: Request, audit_id: int):
     return render(
         request, "audit.html", audit_id=audit_id, report=report, meta=meta, created=created,
         plan=load_plan(audit_id), languages=LANGUAGES,
+        plan_prompt=plan_prompt(report), meta_prompt=meta_prompt(report), language_marker=LANGUAGE_MARKER,
     )
 
 
@@ -162,7 +164,7 @@ async def export_audit(audit_id: int):
 # Content generation
 @app.get("/content", response_class=HTMLResponse)
 async def content_page(request: Request):
-    return render(request, "content.html", articles=db.recent_articles())
+    return render(request, "content.html", articles=db.recent_articles(), article_prompt=article_prompt_template())
 
 
 @app.post("/content")

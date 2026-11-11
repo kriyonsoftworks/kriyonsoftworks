@@ -96,3 +96,12 @@ summary { cursor: pointer; word-break: break-all; }
 .impact.high { background: var(--good-bg); color: var(--good); } .impact.medium { background: var(--info-bg); color: var(--info); } .impact.low { background: var(--bg); color: var(--muted); }
 details.help { border: 0; padding: 0; margin: .4rem 0 0; } details.help summary { color: var(--accent); font-size: .85rem; word-break: normal; }
 details.help p { margin: .35rem 0; font-size: .9rem; }
+
+.free-ai { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed var(--border); }
+.free-note { margin: 1rem 0 0; }
+.claude-copy .row { margin-top: .5rem; }
+.claude-copy select.auto { width: auto; }
+.copied { color: var(--good); font-weight: 600; margin: .5rem 0 0; }
+.manual { color: var(--warn); margin: .5rem 0 0; }
+.prompt-text { margin-top: .5rem; font: .8rem/1.4 ui-monospace, monospace; }
+.alert.info-box { background: var(--info-bg); color: var(--text); }

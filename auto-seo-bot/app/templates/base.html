@@ -26,6 +26,37 @@
     document.getElementById("busy-msg").textContent = f.dataset.busy;
     document.getElementById("busy").hidden = false;
   }));
+  // "Copy for Claude.ai": build the request text, copy it, explain the next step.
+  document.querySelectorAll("button[data-prompt]").forEach(btn => btn.addEventListener("click", async () => {
+    const box = btn.closest(".claude-copy");
+    const area = document.getElementById(btn.dataset.prompt);
+    let text = area.dataset.template ?? area.value;
+    area.dataset.template = text;
+    if (btn.dataset.lang) {
+      text = text.replaceAll(btn.dataset.marker, document.getElementById(btn.dataset.lang).value);
+    }
+    if (btn.dataset.form) {
+      const f = document.getElementById(btn.dataset.form);
+      if (!f.keyword.value.trim()) { f.keyword.focus(); f.reportValidity(); return; }
+      const val = (name, fallback) => (f[name].value || "").trim() || fallback;
+      text = text
+        .replaceAll("[[KEYWORD]]", val("keyword", ""))
+        .replaceAll("[[AUDIENCE]]", val("audience", "general readers searching this keyword"))
+        .replaceAll("[[TONE]]", val("tone", "professional"))
+        .replaceAll("[[WORDS]]", val("words", "1200"))
+        .replaceAll("[[BRAND]]", val("brand", "Kriyon Softworks"))
+        .replaceAll("[[EXTRA]]", val("extra", "none"));
+    }
+    area.value = text;
+    const ok = box.querySelector(".copied"), manual = box.querySelector(".manual");
+    try {
+      await navigator.clipboard.writeText(text);
+      ok.hidden = false; manual.hidden = true; area.hidden = true;
+    } catch {
+      // Clipboard blocked: show the text so it can be copied by hand.
+      ok.hidden = true; manual.hidden = false; area.hidden = false; area.select();
+    }
+  }));
   document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
     navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
     b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500);

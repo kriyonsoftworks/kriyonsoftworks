@@ -22,6 +22,10 @@
       </form>
       <a class="btn ghost" href="/audit/{{ audit_id }}/export.json">Export JSON</a>
     </div>
+    {% if not ai_enabled %}
+    <p class="small muted free-note">💡 Have Claude Pro? Get new titles, descriptions and schema for your pages free on Claude.ai:</p>
+    {% with prompt_id="prompt-meta", prompt_text=meta_prompt, label="Copy meta-tag request for Claude.ai", lang_select=False, form_id=None %}{% include "_claude_copy.html" %}{% endwith %}
+    {% endif %}
   </div>
 </section>
 
@@ -83,6 +87,10 @@
     {% if ai_enabled %}<select name="language" style="width:auto">{% for l in languages %}<option>{{ l }}</option>{% endfor %}</select>{% endif %}
     <button>{{ '🔄 Rewrite plan' if plan else '🧭 Tell me what to do' }}</button>
   </form>
+  <div class="free-ai">
+    <p class="small"><b>💡 Have Claude Pro?</b> Get the full personal AI plan (article ideas, keywords, your language) free on Claude.ai:</p>
+    {% with prompt_id="prompt-plan", prompt_text=plan_prompt, label="Copy plan request for Claude.ai", lang_select=True, form_id=None %}{% include "_claude_copy.html" %}{% endwith %}
+  </div>
 </section>
 
 {% if meta %}
