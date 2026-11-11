@@ -66,3 +66,10 @@ def test_canonical_duplicates_are_ignored():
     assert [p.url for p in rep.pages] == ["https://x.com/shop"]
     assert rep.duplicates == [{"url": "https://x.com/shop?order=name", "canonical": "https://x.com/shop"}]
     assert not any(i.code == "duplicate_title" for i in rep.all_issues)
+
+
+def test_decorative_images_are_not_flagged():
+    html = ('<img src="a" alt="" role="presentation"><img src="b" alt="" aria-hidden="true">'
+            '<img src="c" alt="">')
+    r = analyze_page(page(html))
+    assert r.images_missing_alt == 1  # only the unmarked empty-alt image

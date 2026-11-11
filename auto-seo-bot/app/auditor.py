@@ -120,7 +120,14 @@ def analyze_page(page: Page) -> PageReport:
     # Images
     imgs = soup.find_all("img")
     report.images = len(imgs)
-    report.images_missing_alt = sum(1 for i in imgs if not (i.get("alt") or "").strip())
+    def decorative(img) -> bool:
+        # role="presentation"/"none" or aria-hidden mark an image as decorative on purpose;
+        # an empty alt is the correct markup for those.
+        return (img.get("role") or "").lower() in ("presentation", "none") or img.get("aria-hidden") == "true"
+
+    report.images_missing_alt = sum(
+        1 for i in imgs if not (i.get("alt") or "").strip() and not decorative(i)
+    )
     if report.images_missing_alt:
         add("warning", "img_missing_alt", f"{report.images_missing_alt} of {report.images} images missing alt text")
 
