@@ -103,14 +103,24 @@ async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True
     if not urlparse(start_url).scheme:
         start_url = "https://" + start_url
     start_url = normalize_url(start_url)
-    root = urlparse(start_url)
-    root_netloc = root.netloc.lower()
 
     async with httpx.AsyncClient(
         headers={"User-Agent": USER_AGENT},
         follow_redirects=True,
         timeout=15.0,
     ) as client:
+        # Follow redirects first (e.g. http://site.com -> https://www.site.com) so
+        # HTTPS, robots.txt and the sitemap are checked on the address visitors
+        # actually end up at, not the one that was typed in.
+        try:
+            first = await client.get(start_url)
+            if first.status_code < 400:
+                start_url = normalize_url(str(first.url))
+        except httpx.HTTPError:
+            pass  # the page fetch below records the error
+        root = urlparse(start_url)
+        root_netloc = root.netloc.lower()
+
         robots_resp, sitemap_resp = await asyncio.gather(
             client.get(f"{root.scheme}://{root.netloc}/robots.txt"),
             client.get(f"{root.scheme}://{root.netloc}/sitemap.xml"),

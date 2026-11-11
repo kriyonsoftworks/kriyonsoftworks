@@ -163,3 +163,28 @@ def test_prompt_builders():
     assert LANGUAGE_MARKER in p and "No sitemap.xml found" in p and "## Quick wins" in p
     m = meta_prompt(report)
     assert "We build apps" in m and "application/ld+json" in m
+
+
+def test_follows_redirect_before_auditing(client, site_url):
+    """Typing an address that redirects (http://site.com -> https://www.site.com)
+    must audit the final address: its robots.txt, sitemap and scheme."""
+    class Redirect(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(301)
+            self.send_header("Location", site_url.rstrip("/") + self.path)
+            self.end_headers()
+        do_HEAD = do_GET
+        def log_message(self, *a):
+            pass
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Redirect)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        old = f"http://127.0.0.1:{server.server_address[1]}/"
+        client.post("/audit", data={"url": old, "max_pages": 10})
+    finally:
+        server.shutdown()
+    data = client.get("/audit/1/export.json").json()["report"]
+    assert data["url"] == site_url
+    assert {p["url"] for p in data["pages"]} >= {site_url, site_url + "blog/post.html"}
+    assert data["skipped_by_robots"] == [site_url + "private/secret.html"]  # final site's robots.txt used
+    assert data["sitemap_found"] is True
