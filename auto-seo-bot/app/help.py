@@ -163,6 +163,18 @@ HELP: dict[str, tuple[str, str, str, str]] = {
         "Update the link to the correct page or remove it.",
         "You (website editor)",
     ),
+    "duplicate_host": (
+        "Your website opens at more than one address (for example with and without 'www', or http and https).",
+        "Google sees the same pages twice, splits your ranking between them, and may show the wrong address.",
+        "Ask your developer or hosting company to permanently redirect (301) every other address to your main one.",
+        "Developer / hosting",
+    ),
+    "odoo_subdomain": (
+        "Odoo websites often also exist at a free <name>.odoo.com address from when they were created.",
+        "If that address still shows your site, Google may pick it instead of your real domain.",
+        "Open <name>.odoo.com in a private window. If it doesn't jump to your domain, ask Odoo support to redirect it (301), and set web.base.url to your domain in Odoo's System Parameters.",
+        "You + Odoo support",
+    ),
     "unchecked_links": (
         "The bot couldn't reach some links to other websites, so it couldn't check them.",
         "Usually they're fine: some sites (like WhatsApp or LinkedIn) block bots. But a dead link would annoy visitors.",

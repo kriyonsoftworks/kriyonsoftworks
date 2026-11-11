@@ -40,6 +40,8 @@ class CrawlResult:
     https: bool
     broken_links: list[tuple[str, str, int]]  # (source page, link, status)
     unreachable_links: list[tuple[str, str]] = field(default_factory=list)  # (source page, link)
+    duplicate_hosts: list[str] = field(default_factory=list)  # addresses showing the site without redirecting
+    is_odoo: bool = False
     skipped_by_robots: list[str] = field(default_factory=list)
 
 
@@ -99,6 +101,36 @@ async def _check_link(client: httpx.AsyncClient, url: str) -> int:
         return 0
 
 
+def host_variants(url: str) -> list[str]:
+    """Other common addresses for the same homepage: http/https and with/without www."""
+    parsed = urlparse(url)
+    host = parsed.netloc.lower()
+    bare = host[4:] if host.startswith("www.") else host
+    if bare.count(".") < 1 or bare.replace(".", "").replace(":", "").isdigit():
+        return []  # IP addresses / localhost have no www variant
+    variants = {f"{scheme}://{h}/" for scheme in ("http", "https") for h in (bare, "www." + bare)}
+    variants.discard(normalize_url(f"{parsed.scheme}://{host}/"))
+    return sorted(variants)
+
+
+async def find_duplicate_hosts(client: httpx.AsyncClient, start_url: str) -> list[str]:
+    """Addresses that serve the site themselves instead of redirecting to start_url."""
+    main = urlparse(start_url)
+    main_root = normalize_url(f"{main.scheme}://{main.netloc}/")
+
+    async def check(variant: str) -> str | None:
+        try:
+            resp = await client.get(variant)
+        except httpx.HTTPError:
+            return None  # not reachable: not a duplicate
+        if resp.status_code == 200 and normalize_url(str(resp.url)) != main_root:
+            return variant
+        return None
+
+    results = await asyncio.gather(*(check(v) for v in host_variants(start_url)))
+    return [r for r in results if r]
+
+
 async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True) -> CrawlResult:
     if not urlparse(start_url).scheme:
         start_url = "https://" + start_url
@@ -120,6 +152,7 @@ async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True
             pass  # the page fetch below records the error
         root = urlparse(start_url)
         root_netloc = root.netloc.lower()
+        duplicate_hosts = await find_duplicate_hosts(client, start_url)
 
         robots_resp, sitemap_resp = await asyncio.gather(
             client.get(f"{root.scheme}://{root.netloc}/robots.txt"),
@@ -198,5 +231,7 @@ async def crawl(start_url: str, max_pages: int = 25, check_external: bool = True
         https=root.scheme == "https",
         broken_links=broken,
         unreachable_links=unreachable,
+        duplicate_hosts=duplicate_hosts,
+        is_odoo=any('content="Odoo' in p.html[:5000] for p in pages[:1]),
         skipped_by_robots=skipped,
     )

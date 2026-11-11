@@ -185,6 +185,19 @@ def site_checks(result: CrawlResult, pages: list[PageReport]) -> list[Issue]:
         issues.append(Issue("warning", "missing_robots", "No robots.txt found"))
     elif "disallow: /\n" in (result.robots_txt.lower() + "\n").replace("\r", ""):
         issues.append(Issue("critical", "robots_blocks_all", "robots.txt blocks the whole site (Disallow: /)"))
+    for variant in result.duplicate_hosts:
+        issues.append(Issue(
+            "critical", "duplicate_host",
+            f"Your site also opens at {variant} without redirecting to {result.start_url}. "
+            "Google may treat it as a copy and show the wrong address.",
+        ))
+    if result.is_odoo:
+        issues.append(Issue(
+            "info", "odoo_subdomain",
+            "This site runs on Odoo. If it was ever available at a <name>.odoo.com address, make sure that "
+            "address redirects to your own domain (check Google Search Console > URL inspection > "
+            "'Google-selected canonical').",
+        ))
     if not result.sitemap_found:
         issues.append(Issue("warning", "missing_sitemap", "No sitemap.xml found"))
 

@@ -73,3 +73,29 @@ def test_decorative_images_are_not_flagged():
             '<img src="c" alt="">')
     r = analyze_page(page(html))
     assert r.images_missing_alt == 1  # only the unmarked empty-alt image
+
+
+def test_host_variants():
+    from app.crawler import host_variants
+    assert host_variants("https://www.x.com/page") == ["http://www.x.com/", "http://x.com/", "https://x.com/"]
+    assert host_variants("http://127.0.0.1:8000/") == []
+
+
+def test_find_duplicate_hosts():
+    import asyncio
+    import httpx
+    from app.crawler import find_duplicate_hosts
+
+    def handler(request):
+        url = str(request.url)
+        if url == "https://x.com/":  # serves the site itself: duplicate
+            return httpx.Response(200, text="<html></html>")
+        if url.startswith("http://"):  # redirects to the main address: fine
+            return httpx.Response(301, headers={"Location": "https://www.x.com/"})
+        return httpx.Response(200, text="<html></html>")
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=True) as c:
+            return await find_duplicate_hosts(c, "https://www.x.com/")
+
+    assert asyncio.run(run()) == ["https://x.com/"]
