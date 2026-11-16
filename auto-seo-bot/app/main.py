@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
 import markdown as md
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -35,6 +37,26 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Kriyon Auto SEO Bot", lifespan=lifespan)
+
+
+# Login: required whenever SEO_BOT_PASSWORD is set (always set it on a public server).
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    password = os.getenv("SEO_BOT_PASSWORD")
+    if not password or request.url.path == "/healthz":
+        return await call_next(request)
+    user = os.getenv("SEO_BOT_USER", "admin")
+    header = request.headers.get("authorization", "")
+    if header.lower().startswith("basic "):
+        try:
+            given_user, _, given_pw = base64.b64decode(header[6:]).decode().partition(":")
+        except (ValueError, UnicodeDecodeError):
+            given_user = given_pw = ""
+        if secrets.compare_digest(given_user.encode(), user.encode()) and \
+                secrets.compare_digest(given_pw.encode(), password.encode()):
+            return await call_next(request)
+    return Response("Login required", status_code=401,
+                    headers={"WWW-Authenticate": 'Basic realm="Kriyon Auto SEO Bot", charset="UTF-8"'})
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=BASE / "templates")
 

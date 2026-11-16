@@ -105,6 +105,27 @@ Then: `sudo systemctl daemon-reload && sudo systemctl enable --now seo-autopilot
 Command-line options: `python -m app.cli autopilot --dry-run` (preview), `--no-article`, and
 `python -m app.cli queue-keyword "odoo implementation steps" "odoo for manufacturing"`.
 
+## ☁️ Run it online for free (Oracle Cloud Always Free)
+
+1. Create an Oracle Cloud account and an **Ubuntu 24.04** server (Always Free shape).
+2. In your domain's DNS, add an **A record**: `seo` → the server's public IP.
+3. In Oracle: **Networking → Virtual cloud networks → your VCN → Security Lists → Default** → add
+   **Ingress rules** for TCP ports **80** and **443** from `0.0.0.0/0`.
+4. Copy the bot to the server and run the setup script:
+
+```bash
+scp kriyon-auto-seo-bot.zip ubuntu@SERVER_IP:~
+ssh ubuntu@SERVER_IP
+sudo apt-get install -y unzip && unzip -o kriyon-auto-seo-bot.zip
+cd auto-seo-bot && bash deploy/setup-server.sh seo.kriyonsoftworks.com
+```
+
+The script installs everything, opens the server firewall, sets up HTTPS, keeps the dashboard running, schedules the
+Autopilot every Monday 07:00 (server time, UTC by default), and **creates a dashboard password** (shown once, also
+stored in `.env`). Then follow the "Next" steps it prints.
+
+⚠️ Always keep `SEO_BOT_PASSWORD` set on a public server: without it anyone could run the Autopilot on your website.
+
 ## How to use it (no SEO knowledge needed)
 
 1. Enter your website and click **Run audit**.

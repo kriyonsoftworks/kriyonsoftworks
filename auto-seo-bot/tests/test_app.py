@@ -189,3 +189,14 @@ def test_follows_redirect_before_auditing(client, site_url):
     assert {p["url"] for p in data["pages"]} >= {site_url, site_url + "blog/post.html"}
     assert data["skipped_by_robots"] == [site_url + "private/secret.html"]  # final site's robots.txt used
     assert data["sitemap_found"] is True
+
+
+def test_login_required_when_password_set(client, monkeypatch):
+    monkeypatch.setenv("SEO_BOT_USER", "rutvik")
+    monkeypatch.setenv("SEO_BOT_PASSWORD", "correct horse")
+    assert client.get("/").status_code == 401
+    assert client.get("/", auth=("rutvik", "wrong")).status_code == 401
+    assert client.get("/", auth=("someone", "correct horse")).status_code == 401
+    assert client.post("/autopilot/run", data={"mode": "apply"}).status_code == 401  # can't trigger changes
+    assert client.get("/", auth=("rutvik", "correct horse")).status_code == 200
+    assert client.get("/healthz").status_code == 200  # uptime checks still work
