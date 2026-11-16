@@ -16,7 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import ai, db, rank_tracker
+from . import ai, autopilot, db, notify, rank_tracker
+from .odoo_client import OdooError, odoo_enabled
 from .help import explain
 from .planner import basic_plan
 from .prompts import LANGUAGE_MARKER, article_prompt_template, meta_prompt, plan_prompt
@@ -279,3 +280,66 @@ async def api_audit(body: AuditRequest):
 @app.get("/healthz")
 async def health():
     return {"ok": True, "ai": ai.ai_enabled(), "rank_tracking": rank_tracker.rank_enabled()}
+
+
+# Autopilot
+def autopilot_config() -> dict:
+    return {
+        "site": os.getenv("SEO_BOT_SITE") or os.getenv("ODOO_URL") or "",
+        "odoo": odoo_enabled(),
+        "ai": ai.ai_enabled(),
+        "email": notify.email_enabled(),
+        "max_changes": autopilot.max_changes(),
+    }
+
+
+@app.get("/autopilot", response_class=HTMLResponse)
+async def autopilot_page(request: Request):
+    return render(request, "autopilot.html", cfg=autopilot_config(),
+                  runs=db.recent_runs(), queue=db.keyword_queue())
+
+
+@app.post("/autopilot/run")
+async def autopilot_run(mode: str = Form("dry-run"), article: str = Form("")):
+    try:
+        run_id = await autopilot.run(mode=mode, write_article=bool(article))
+    except (OdooError, RuntimeError, ValueError) as exc:
+        return redirect("/autopilot", error=str(exc))
+    return redirect(f"/autopilot/run/{run_id}")
+
+
+@app.get("/autopilot/run/{run_id}", response_class=HTMLResponse)
+async def autopilot_run_page(request: Request, run_id: int):
+    run = db.get_run(run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return render(request, "autopilot_run.html", run=run, changes=db.run_changes(run_id),
+                  labels=notify.KIND_LABEL)
+
+
+@app.post("/autopilot/change/{change_id}/undo")
+async def autopilot_undo(change_id: int):
+    change = db.get_change(change_id)
+    if change is None:
+        raise HTTPException(404, "Change not found")
+    try:
+        message = await autopilot.undo(change_id)
+    except OdooError as exc:
+        return redirect(f"/autopilot/run/{change['run_id']}", error=str(exc))
+    return redirect(f"/autopilot/run/{change['run_id']}", notice=message)
+
+
+@app.post("/autopilot/keywords/add")
+async def autopilot_keywords_add(keywords: str = Form(...)):
+    added = 0
+    for kw in keywords.splitlines():
+        if kw.strip():
+            db.queue_keyword(kw.strip())
+            added += 1
+    return redirect("/autopilot", notice=f"Queued {added} keyword(s).")
+
+
+@app.post("/autopilot/keywords/{keyword_id}/delete")
+async def autopilot_keywords_delete(keyword_id: int):
+    db.delete_queued_keyword(keyword_id)
+    return redirect("/autopilot")

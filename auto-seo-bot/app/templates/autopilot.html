@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Autopilot{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>🤖 SEO autopilot</h1>
+  <p class="muted">Checks your website on a schedule and fixes safe problems in Odoo by itself: page titles, Google descriptions,
+  image descriptions and robots.txt. It writes one article per run and saves it as an <b>unpublished draft</b> for you to review.
+  Every change can be undone.</p>
+  <div class="status">
+    <span class="pill {{ 'on' if cfg.site else 'off' }}">Website: {{ cfg.site or 'not set (SEO_BOT_SITE)' }}</span>
+    <span class="pill {{ 'on' if cfg.odoo else 'off' }}">Odoo {{ 'key set' if cfg.odoo else 'not configured (ODOO_URL, ODOO_API_KEY)' }}</span>
+    <span class="pill {{ 'on' if cfg.ai else 'off' }}">Claude AI {{ 'connected' if cfg.ai else 'not configured' }}</span>
+    <span class="pill {{ 'on' if cfg.email else 'off' }}">Email report {{ 'on' if cfg.email else 'off' }}</span>
+    <span class="pill">Max {{ cfg.max_changes }} changes per run</span>
+  </div>
+  <form method="post" action="/autopilot/run" class="row" data-busy="Autopilot is checking and fixing your website… this can take a few minutes.">
+    <label class="small"><input type="checkbox" name="article" value="1" style="width:auto"> Also write an article draft</label>
+    <button name="mode" value="dry-run" class="ghost" {% if not cfg.odoo %}disabled{% endif %}>👀 Preview (change nothing)</button>
+    <button name="mode" value="apply" {% if not cfg.odoo %}disabled{% endif %}
+      onclick="return confirm('Apply safe fixes to your live website now? Every change can be undone.')">▶ Run now</button>
+  </form>
+  <p class="small muted">Tip: run a <b>Preview</b> first. To run automatically every week, schedule <code>python -m app.cli autopilot</code> (see README).</p>
+</section>
+
+<div class="grid2">
+<section class="card">
+  <h2>Article keyword queue</h2>
+  <p class="small muted">Each run writes one draft for the next keyword.</p>
+  <form method="post" action="/autopilot/keywords/add" class="stack">
+    <textarea name="keywords" rows="3" placeholder="odoo implementation steps&#10;odoo for manufacturing" required></textarea>
+    <button class="ghost">Add to queue</button>
+  </form>
+  <table>
+    {% for k in queue %}
+    <tr><td>{{ k.keyword }}</td><td><span class="pill {{ 'on' if k.status == 'drafted' else '' }}">{{ k.status }}</span></td>
+      <td>{% if k.status == 'queued' %}<form method="post" action="/autopilot/keywords/{{ k.id }}/delete"><button class="link">Remove</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td class="muted">Queue is empty.</td></tr>{% endfor %}
+  </table>
+</section>
+<section class="card">
+  <h2>Run history</h2>
+  <table>
+    {% for r in runs %}
+    <tr><td><a href="/autopilot/run/{{ r.id }}">#{{ r.id }}</a></td>
+      <td><span class="pill {{ 'on' if r.status == 'done' else 'off' }}">{{ 'preview' if r.mode == 'dry-run' else 'live' }} · {{ r.status }}</span></td>
+      <td class="small">{{ r.summary or '' }}</td><td class="muted small">{{ r.started_at }}</td></tr>
+    {% else %}<tr><td class="muted">No runs yet.</td></tr>{% endfor %}
+  </table>
+</section>
+</div>
+{% endblock %}

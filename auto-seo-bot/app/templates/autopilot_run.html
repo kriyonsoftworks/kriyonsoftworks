@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Autopilot run #{{ run.id }}{% endblock %}
+{% block content %}
+<section class="card">
+  <p><a href="/autopilot">← Autopilot</a></p>
+  <h1>Run #{{ run.id }} · {{ 'Preview (nothing changed)' if run.mode == 'dry-run' else 'Live run' }}</h1>
+  <p class="muted">{{ run.started_at }} · {{ run.status }}{% if run.audit_id %} · <a href="/audit/{{ run.audit_id }}">full audit</a>{% endif %}</p>
+  <p class="lead">{{ run.summary }}</p>
+</section>
+<section class="card">
+  <h2>Changes</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>Status</th><th>What</th><th>Page</th><th>Before → After</th><th></th></tr>
+    {% for c in changes %}
+    <tr>
+      <td><span class="pill {{ 'on' if c.status in ('applied','planned') else 'off' }}">{{ c.status }}</span></td>
+      <td>{{ labels.get(c.kind, c.kind) }}</td>
+      <td class="small">{% if c.page %}<a href="{{ c.page }}" target="_blank" rel="noopener">{{ c.page }}</a>{% endif %}</td>
+      <td class="small">
+        {% if c.kind in ('meta_title', 'meta_description', 'blog_draft') %}
+          {% if c.old_value %}<div class="muted"><s>{{ c.old_value }}</s></div>{% endif %}<div>{{ c.new_value or '' }}</div>
+        {% elif c.kind in ('alt_text', 'robots') and c.new_value %}
+          <details><summary>show</summary><pre class="small">{{ c.old_value or '(empty)' }}
+→
+{{ c.new_value }}</pre></details>
+        {% endif %}
+        {% if c.note %}<div class="muted">{{ c.note }}</div>{% endif %}
+      </td>
+      <td>{% if c.status == 'applied' %}<form method="post" action="/autopilot/change/{{ c.id }}/undo"
+            onsubmit="return confirm('Undo this change on the live website?')"><button class="ghost">Undo</button></form>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="muted">Nothing needed fixing.</td></tr>{% endfor %}
+  </table>
+  </div>
+</section>
+{% endblock %}

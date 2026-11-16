@@ -288,3 +288,50 @@ def meta_snippet(s: dict) -> str:
     except (json.JSONDecodeError, TypeError):
         pass
     return "\n".join(lines)
+
+
+ALT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "decorative": {"type": "boolean", "description": "True if the image is purely decorative and needs no description"},
+        "alt": {"type": "string", "description": "Alt text, 5-15 words, no 'image of'"},
+    },
+    "required": ["decorative", "alt"],
+    "additionalProperties": False,
+}
+
+ALT_SYSTEM = """You write image alt text for a business website.
+Describe what the image actually shows, in 5-15 plain words, as a visitor using a screen reader would need it.
+Don't start with "image of" or "picture of". Don't stuff keywords. Don't guess names, brands or places you can't see.
+Set decorative=true only for backgrounds, dividers and abstract shapes that carry no meaning."""
+
+
+async def describe_image(image_url: str, page_context: str) -> dict:
+    """Ask Claude to look at an image and write alt text for it."""
+    if not ai_enabled():
+        raise AIError("ANTHROPIC_API_KEY is not set. Add it to your environment to use AI features.")
+    try:
+        message = await client().beta.messages.create(
+            model=MODEL,
+            max_tokens=4000,
+            betas=[FALLBACK_BETA],
+            fallbacks="default",
+            system=ALT_SYSTEM,
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": ALT_SCHEMA}},
+            messages=[{
+                "role": "user",
+                "content": [
+                    {"type": "image", "source": {"type": "url", "url": image_url}},
+                    {"type": "text", "text": f"This image is on the page: {page_context[:300]}"},
+                ],
+            }],
+        )
+    except anthropic.AuthenticationError as exc:
+        raise AIError("Invalid Anthropic API key.") from exc
+    except anthropic.RateLimitError as exc:
+        raise AIError("Rate limited by the Claude API. Wait a minute and try again.") from exc
+    except anthropic.APIStatusError as exc:
+        raise AIError(f"Claude API error ({exc.status_code}): {exc.message}") from exc
+    except anthropic.APIConnectionError as exc:
+        raise AIError("Could not reach the Claude API.") from exc
+    return _extract_json(message)

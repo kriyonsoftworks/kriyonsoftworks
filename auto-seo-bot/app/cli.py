@@ -40,6 +40,14 @@ async def _check_ranks() -> int:
     return 1 if errors else 0
 
 
+async def _autopilot(dry_run: bool, article: bool) -> int:
+    from . import autopilot, notify
+    run_id = await autopilot.run(mode="dry-run" if dry_run else "apply", write_article=article)
+    print(notify.build_report(run_id)[1])
+    run = db.get_run(run_id)
+    return 0 if run["status"] == "done" and not any(c["status"] == "failed" for c in db.run_changes(run_id)) else 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="auto-seo-bot")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -48,11 +56,23 @@ def main() -> None:
     a.add_argument("--pages", type=int, default=25)
     a.add_argument("--json", action="store_true")
     sub.add_parser("check-ranks", help="Check Google positions for all tracked keywords")
+    ap = sub.add_parser("autopilot", help="Audit the site and apply safe fixes in Odoo (see README)")
+    ap.add_argument("--dry-run", action="store_true", help="Show what would change, change nothing")
+    ap.add_argument("--no-article", action="store_true", help="Don't write an article draft")
+    kq = sub.add_parser("queue-keyword", help="Add article keywords for the autopilot")
+    kq.add_argument("keywords", nargs="+")
     args = parser.parse_args()
 
     db.init()
     if args.cmd == "audit":
         sys.exit(asyncio.run(_audit(args.url, args.pages, args.json)))
+    if args.cmd == "autopilot":
+        sys.exit(asyncio.run(_autopilot(args.dry_run, not args.no_article)))
+    if args.cmd == "queue-keyword":
+        for kw in args.keywords:
+            db.queue_keyword(kw)
+        print(f"Queued {len(args.keywords)} keyword(s).")
+        sys.exit(0)
     sys.exit(asyncio.run(_check_ranks()))
 
 

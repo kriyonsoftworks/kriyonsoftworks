@@ -32,6 +32,34 @@ CREATE TABLE IF NOT EXISTS keywords (
     created_at TEXT NOT NULL,
     UNIQUE(keyword, domain, country)
 );
+CREATE TABLE IF NOT EXISTS autopilot_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    mode TEXT NOT NULL,              -- apply | dry-run
+    audit_id INTEGER,
+    score INTEGER,
+    status TEXT NOT NULL,            -- running | done | failed
+    summary TEXT,
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+);
+CREATE TABLE IF NOT EXISTS autopilot_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER NOT NULL REFERENCES autopilot_runs(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,              -- meta_title | meta_description | alt_text | robots | blog_draft
+    page TEXT,
+    target TEXT NOT NULL,            -- JSON: what to write to undo/redo (ids)
+    old_value TEXT,
+    new_value TEXT,
+    status TEXT NOT NULL,            -- applied | planned | skipped | failed | undone
+    note TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS keyword_queue (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    keyword TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL DEFAULT 'queued',   -- queued | drafted
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS rankings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     keyword_id INTEGER NOT NULL REFERENCES keywords(id) ON DELETE CASCADE,
@@ -158,3 +186,82 @@ def ranking_history(keyword_id: int, limit: int = 30) -> list[sqlite3.Row]:
             (keyword_id, limit),
         ).fetchall()
     return list(reversed(rows))
+
+
+# Autopilot
+def start_run(mode: str) -> int:
+    with connect() as c:
+        return c.execute(
+            "INSERT INTO autopilot_runs (mode, status, started_at) VALUES (?, 'running', ?)", (mode, now())
+        ).lastrowid
+
+
+def finish_run(run_id: int, status: str, summary: str, audit_id: int | None = None, score: int | None = None) -> None:
+    with connect() as c:
+        c.execute(
+            "UPDATE autopilot_runs SET status = ?, summary = ?, audit_id = ?, score = ?, finished_at = ? WHERE id = ?",
+            (status, summary, audit_id, score, now(), run_id),
+        )
+
+
+def log_change(run_id: int, kind: str, page: str | None, target: dict, old: str | None,
+               new: str | None, status: str, note: str = "") -> int:
+    with connect() as c:
+        return c.execute(
+            "INSERT INTO autopilot_changes (run_id, kind, page, target, old_value, new_value, status, note, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (run_id, kind, page, json.dumps(target), old, new, status, note, now()),
+        ).lastrowid
+
+
+def set_change_status(change_id: int, status: str, note: str | None = None) -> None:
+    with connect() as c:
+        if note is None:
+            c.execute("UPDATE autopilot_changes SET status = ? WHERE id = ?", (status, change_id))
+        else:
+            c.execute("UPDATE autopilot_changes SET status = ?, note = ? WHERE id = ?", (status, note, change_id))
+
+
+def get_change(change_id: int) -> sqlite3.Row | None:
+    with connect() as c:
+        return c.execute("SELECT * FROM autopilot_changes WHERE id = ?", (change_id,)).fetchone()
+
+
+def run_changes(run_id: int) -> list[sqlite3.Row]:
+    with connect() as c:
+        return c.execute("SELECT * FROM autopilot_changes WHERE run_id = ? ORDER BY id", (run_id,)).fetchall()
+
+
+def recent_runs(limit: int = 20) -> list[sqlite3.Row]:
+    with connect() as c:
+        return c.execute("SELECT * FROM autopilot_runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+
+def get_run(run_id: int) -> sqlite3.Row | None:
+    with connect() as c:
+        return c.execute("SELECT * FROM autopilot_runs WHERE id = ?", (run_id,)).fetchone()
+
+
+def queue_keyword(keyword: str) -> None:
+    with connect() as c:
+        c.execute("INSERT OR IGNORE INTO keyword_queue (keyword, created_at) VALUES (?, ?)", (keyword, now()))
+
+
+def next_keyword() -> sqlite3.Row | None:
+    with connect() as c:
+        return c.execute("SELECT * FROM keyword_queue WHERE status = 'queued' ORDER BY id LIMIT 1").fetchone()
+
+
+def mark_keyword(keyword_id: int, status: str) -> None:
+    with connect() as c:
+        c.execute("UPDATE keyword_queue SET status = ? WHERE id = ?", (status, keyword_id))
+
+
+def delete_queued_keyword(keyword_id: int) -> None:
+    with connect() as c:
+        c.execute("DELETE FROM keyword_queue WHERE id = ?", (keyword_id,))
+
+
+def keyword_queue() -> list[sqlite3.Row]:
+    with connect() as c:
+        return c.execute("SELECT * FROM keyword_queue ORDER BY status DESC, id").fetchall()

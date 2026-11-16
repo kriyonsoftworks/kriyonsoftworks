@@ -12,6 +12,76 @@ An all-in-one SEO automation dashboard by **Kriyon Softworks**. Enter a website 
 | 📈 **Rank tracking** | Tracks your domain's Google position (top 100) per keyword and country, with change arrows and a trend sparkline. |
 | 🔌 **JSON API + CLI** | `POST /api/audit` for integrations; `python -m app.cli` for cron jobs and CI. |
 
+## 🤖 Autopilot: SEO without daily work (Odoo websites)
+
+The autopilot runs on a schedule (e.g. every Monday) and:
+
+1. **Audits** your live website.
+2. **Fixes safe problems directly in Odoo:** page titles, Google descriptions, image alt text (Claude looks at each image),
+   and robots.txt for utility pages such as cart, login and wishlist. Only pages with a problem are touched, at most
+   `AUTOPILOT_MAX_CHANGES` changes per run.
+3. **Checks the live site** to confirm each change is visible.
+4. **Writes one article** for the next keyword in the queue and saves it in your Odoo blog as an **unpublished draft**.
+5. **Emails you a report.**
+
+Your weekly job is about 10 minutes: read the report, review the draft in Odoo, click **Publish**.
+Every change is logged with its old value, and **Undo** on the Autopilot page restores it.
+
+It does **not** publish articles, change page layouts, or edit legal pages. Those stay with a person.
+
+### Setup
+
+1. **Create a dedicated Odoo user** (Settings → Users → New) with *Website: Editor and Designer* rights (and Blog access).
+   Don't use your admin account.
+2. Log in as that user → **Preferences → Account Security → New API Key**. Keep it secret: never paste it in chats or email.
+3. Put the settings in a `.env` file (see `.env.example`): `SEO_BOT_SITE`, `ODOO_URL`, `ODOO_API_KEY`, `ANTHROPIC_API_KEY`
+   (needs API credit), and optionally the SMTP settings for the email report.
+4. Start the dashboard, open **Autopilot**, add a few article keywords, and click **👀 Preview (change nothing)**.
+   Check the planned changes, then click **▶ Run now**.
+
+### Run it every week automatically
+
+**Option A: cron (any Linux machine that's on at that time).** Run `crontab -e` and add:
+
+```
+# Every Monday 07:00
+0 7 * * 1  cd $HOME/auto-seo-bot && set -a && . ./.env && set +a && .venv/bin/python -m app.cli autopilot >> autopilot.log 2>&1
+```
+
+**Option B: systemd timer (recommended on a server).** Create `/etc/systemd/system/seo-autopilot.service`:
+
+```
+[Unit]
+Description=Kriyon SEO autopilot
+
+[Service]
+Type=oneshot
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/auto-seo-bot
+EnvironmentFile=/home/YOUR_USER/auto-seo-bot/.env
+ExecStart=/home/YOUR_USER/auto-seo-bot/.venv/bin/python -m app.cli autopilot
+```
+
+and `/etc/systemd/system/seo-autopilot.timer`:
+
+```
+[Unit]
+Description=Run the SEO autopilot weekly
+
+[Timer]
+OnCalendar=Mon 07:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Then: `sudo systemctl daemon-reload && sudo systemctl enable --now seo-autopilot.timer`.
+`Persistent=true` makes a missed run happen when the machine is next switched on.
+
+Command-line options: `python -m app.cli autopilot --dry-run` (preview), `--no-article`, and
+`python -m app.cli queue-keyword "odoo implementation steps" "odoo for manufacturing"`.
+
 ## How to use it (no SEO knowledge needed)
 
 1. Enter your website and click **Run audit**.
@@ -100,6 +170,9 @@ app/
   prompts.py       ready-to-paste requests for claude.ai (free with a Claude Pro plan)
   ai.py            Claude integration (action plan, meta tags, articles)
   rank_tracker.py  Google positions via SerpAPI
+  autopilot.py     scheduled audit + safe fixes in Odoo + article drafts, with undo
+  odoo_client.py   Odoo JSON-2 API client
+  notify.py        email report
   db.py            SQLite storage
   cli.py           command-line interface
   templates/       Jinja2 HTML pages
