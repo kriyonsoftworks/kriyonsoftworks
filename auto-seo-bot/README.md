@@ -29,13 +29,36 @@ Every change is logged with its old value, and **Undo** on the Autopilot page re
 
 It does **not** publish articles, change page layouts, or edit legal pages. Those stay with a person.
 
+### Which AI? Use your Claude Pro plan (no API credit needed)
+
+Set `SEO_BOT_AI=claude-code` and the bot uses **Claude Code**, which is included in Claude Pro/Max,
+instead of the paid API. Setup on Ubuntu, once:
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash     # installs Claude Code
+claude                                             # log in with your claude.ai account, then /exit
+claude setup-token                                 # creates a 1-year token for scheduled runs
+which claude                                       # note the full path
+```
+
+Put the token in `.env` as `CLAUDE_CODE_OAUTH_TOKEN=...` and the path as `SEO_BOT_CLAUDE_BIN=...`.
+
+Good to know:
+- It shares your Pro usage limits with claude.ai chat. One weekly run (a few fixes + one article) is small.
+- The bot runs Claude Code in an empty folder with no tools (only *Read* for a downloaded image), and never
+  passes `ANTHROPIC_API_KEY` to it, so it can't bill an API key by accident.
+- Pro is meant for your own use. If you offer this bot to **clients**, use `SEO_BOT_AI=api` with an API key.
+
+Alternatively `SEO_BOT_AI=api` + `ANTHROPIC_API_KEY` uses the paid API, and `SEO_BOT_AI=none` runs without AI
+(audit, robots.txt and reports still work).
+
 ### Setup
 
 1. **Create a dedicated Odoo user** (Settings → Users → New) with *Website: Editor and Designer* rights (and Blog access).
    Don't use your admin account.
 2. Log in as that user → **Preferences → Account Security → New API Key**. Keep it secret: never paste it in chats or email.
-3. Put the settings in a `.env` file (see `.env.example`): `SEO_BOT_SITE`, `ODOO_URL`, `ODOO_API_KEY`, `ANTHROPIC_API_KEY`
-   (needs API credit), and optionally the SMTP settings for the email report.
+3. Put the settings in a `.env` file (see `.env.example`): `SEO_BOT_SITE`, `ODOO_URL`, `ODOO_API_KEY`, the AI settings
+   above, and optionally the SMTP settings for the email report.
 4. Start the dashboard, open **Autopilot**, add a few article keywords, and click **👀 Preview (change nothing)**.
    Check the planned changes, then click **▶ Run now**.
 
@@ -168,7 +191,7 @@ app/
   help.py          plain-language explanation for every issue
   planner.py       free rule-based action plan (no API key needed)
   prompts.py       ready-to-paste requests for claude.ai (free with a Claude Pro plan)
-  ai.py            Claude integration (action plan, meta tags, articles)
+  ai.py            Claude integration via the API or Claude Code (action plan, meta tags, articles, image alt text)
   rank_tracker.py  Google positions via SerpAPI
   autopilot.py     scheduled audit + safe fixes in Odoo + article drafts, with undo
   odoo_client.py   Odoo JSON-2 API client

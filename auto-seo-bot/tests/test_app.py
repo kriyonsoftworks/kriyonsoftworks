@@ -22,6 +22,7 @@ def site_url():
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SEO_BOT_DB", str(tmp_path / "test.db"))
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("SEO_BOT_AI", raising=False)
     monkeypatch.delenv("SERPAPI_KEY", raising=False)
     from app.main import app
     with TestClient(app) as c:
@@ -49,12 +50,12 @@ def test_full_audit_flow(client, site_url):
 def test_ai_meta_without_key_shows_error(client, site_url):
     client.post("/audit", data={"url": site_url, "max_pages": 3})
     r = client.post("/audit/1/meta")
-    assert "ANTHROPIC_API_KEY is not set" in r.text
+    assert "No AI configured" in r.text
 
 
 def test_content_without_key_shows_error(client):
     r = client.post("/content", data={"keyword": "seo"})
-    assert "ANTHROPIC_API_KEY is not set" in r.text
+    assert "No AI configured" in r.text
 
 
 def test_rank_keywords_crud(client):

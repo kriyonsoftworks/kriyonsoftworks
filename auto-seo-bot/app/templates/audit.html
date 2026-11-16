@@ -13,7 +13,7 @@
     </div>
     <div class="row">
       <form method="post" action="/audit/{{ audit_id }}/meta" data-busy="Claude is writing optimized meta tags…">
-        <button {% if not ai_enabled %}disabled title="Set ANTHROPIC_API_KEY"{% endif %}>✨ Auto-fix meta tags with AI</button>
+        <button {% if not ai_enabled %}disabled title="No AI configured (see README)"{% endif %}>✨ Auto-fix meta tags with AI</button>
       </form>
       <form method="post" action="/audit" data-busy="Re-crawling the site…">
         <input type="hidden" name="url" value="{{ report.url }}">

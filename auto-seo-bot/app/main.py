@@ -43,6 +43,7 @@ def render(request: Request, name: str, **ctx) -> HTMLResponse:
     ctx.setdefault("error", request.query_params.get("error"))
     ctx.setdefault("notice", request.query_params.get("notice"))
     ctx["ai_enabled"] = ai.ai_enabled()
+    ctx["ai_label"] = ai.ai_label()
     ctx["rank_enabled"] = rank_tracker.rank_enabled()
     return templates.TemplateResponse(request, name, ctx)
 
@@ -288,6 +289,7 @@ def autopilot_config() -> dict:
         "site": os.getenv("SEO_BOT_SITE") or os.getenv("ODOO_URL") or "",
         "odoo": odoo_enabled(),
         "ai": ai.ai_enabled(),
+        "ai_label": ai.ai_label(),
         "email": notify.email_enabled(),
         "max_changes": autopilot.max_changes(),
     }

@@ -110,7 +110,7 @@ async def fix_meta(run: Run, report: AuditReport, odoo: Odoo) -> None:
     if not ai.ai_enabled():
         for p, _ in editable:
             run.log("meta", p.url, {}, None, None, status="skipped",
-                    note="Needs ANTHROPIC_API_KEY to write new text.")
+                    note="No AI configured (SEO_BOT_AI).")
         return
 
     suggestions = await ai.suggest_meta(
@@ -163,7 +163,7 @@ async def fix_alt_text(run: Run, report: AuditReport, odoo: Odoo) -> None:
     pages = [p for p in report.pages if "img_missing_alt" in _issue_codes(p)]
     if pages and not ai.ai_enabled():
         for p in pages:
-            run.log("alt_text", p.url, {}, None, None, status="skipped", note="Needs ANTHROPIC_API_KEY.")
+            run.log("alt_text", p.url, {}, None, None, status="skipped", note="No AI configured (SEO_BOT_AI).")
         return
     for p in pages:
         record = await odoo.find_page(_path(p.url))
@@ -183,7 +183,11 @@ async def fix_alt_text(run: Run, report: AuditReport, odoo: Odoo) -> None:
             src = re.search(r'\bsrc="([^"]+)"', tag)
             if not src:
                 continue
-            result = await ai.describe_image(urljoin(p.url, html.unescape(src.group(1))), f"{p.title} ({p.url})")
+            try:
+                result = await ai.describe_image(urljoin(p.url, html.unescape(src.group(1))), f"{p.title} ({p.url})")
+            except ai.AIError as exc:
+                run.log("alt_text", p.url, {}, tag, None, status="skipped", note=f"Image not described: {exc}")
+                continue
             new_tag = _with_alt(tag, result["alt"].strip(), result["decorative"])
             arch = arch.replace(tag, new_tag)
             changed = True
@@ -235,7 +239,7 @@ async def draft_article(run: Run, odoo: Odoo) -> None:
         run.lines.append("No article written: the keyword queue is empty. Add keywords on the Autopilot page.")
         return
     if not ai.ai_enabled():
-        run.log("blog_draft", None, {}, None, kw["keyword"], status="skipped", note="Needs ANTHROPIC_API_KEY.")
+        run.log("blog_draft", None, {}, None, kw["keyword"], status="skipped", note="No AI configured (SEO_BOT_AI).")
         return
     blog = await odoo.default_blog()
     if blog is None:

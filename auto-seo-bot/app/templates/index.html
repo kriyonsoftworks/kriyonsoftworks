@@ -9,7 +9,7 @@
     <button>Run audit</button>
   </form>
   <div class="status">
-    <span class="pill {{ 'on' if ai_enabled else 'off' }}">Claude AI {{ 'connected' if ai_enabled else 'not configured' }}</span>
+    <span class="pill {{ 'on' if ai_enabled else 'off' }}">AI: {{ ai_label }}{{ '' if ai_enabled else ' (not configured)' }}</span>
     <span class="pill {{ 'on' if rank_enabled else 'off' }}">Rank tracking {{ 'connected' if rank_enabled else 'not configured' }}</span>
   </div>
 </section>

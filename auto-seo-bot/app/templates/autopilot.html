@@ -9,7 +9,7 @@
   <div class="status">
     <span class="pill {{ 'on' if cfg.site else 'off' }}">Website: {{ cfg.site or 'not set (SEO_BOT_SITE)' }}</span>
     <span class="pill {{ 'on' if cfg.odoo else 'off' }}">Odoo {{ 'key set' if cfg.odoo else 'not configured (ODOO_URL, ODOO_API_KEY)' }}</span>
-    <span class="pill {{ 'on' if cfg.ai else 'off' }}">Claude AI {{ 'connected' if cfg.ai else 'not configured' }}</span>
+    <span class="pill {{ 'on' if cfg.ai else 'off' }}">AI: {{ cfg.ai_label }}{{ '' if cfg.ai else ' (not ready)' }}</span>
     <span class="pill {{ 'on' if cfg.email else 'off' }}">Email report {{ 'on' if cfg.email else 'off' }}</span>
     <span class="pill">Max {{ cfg.max_changes }} changes per run</span>
   </div>

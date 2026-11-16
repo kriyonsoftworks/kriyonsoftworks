@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import shutil
+import tempfile
+from pathlib import Path
 
 import anthropic
 
@@ -28,8 +32,43 @@ def client() -> anthropic.AsyncAnthropic:
     return _client
 
 
+def provider() -> str:
+    """Which way the bot reaches Claude.
+
+    SEO_BOT_AI=api          Claude API (needs ANTHROPIC_API_KEY with credit)
+    SEO_BOT_AI=claude-code  Claude Code CLI logged in with a Claude Pro/Max plan (no API credit)
+    SEO_BOT_AI=none         no AI
+    Unset: "api" when ANTHROPIC_API_KEY is set, otherwise "none".
+    """
+    choice = os.getenv("SEO_BOT_AI", "").strip().lower()
+    if choice in ("api", "claude-code", "none"):
+        return choice
+    return "api" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")) else "none"
+
+
+def claude_bin() -> str | None:
+    return shutil.which(os.getenv("SEO_BOT_CLAUDE_BIN", "claude"))
+
+
 def ai_enabled() -> bool:
-    return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
+    p = provider()
+    if p == "api":
+        return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
+    if p == "claude-code":
+        return claude_bin() is not None
+    return False
+
+
+def ai_label() -> str:
+    return {"api": "Claude API", "claude-code": "Claude Code (Pro plan)"}.get(provider(), "No AI")
+
+
+def _not_enabled_message() -> str:
+    if provider() == "claude-code":
+        return ("Claude Code isn't installed or not found. Install it (see README) or set SEO_BOT_CLAUDE_BIN "
+                "to its full path.")
+    return ("No AI configured. Set SEO_BOT_AI=claude-code to use your Claude Pro plan through Claude Code, "
+            "or ANTHROPIC_API_KEY for the Claude API.")
 
 
 META_SCHEMA = {
@@ -209,9 +248,68 @@ def _extract_json(message) -> dict:
     return json.loads(text)
 
 
+CLAUDE_CODE_TIMEOUT = int(os.getenv("SEO_BOT_CLAUDE_TIMEOUT", "900"))
+
+
+async def _claude_code_call(system: str, prompt: str, schema: dict, read_dir: str | None = None) -> dict:
+    """Run Claude Code non-interactively (`claude -p`) and return its structured output.
+
+    Runs in an empty folder so no project files or settings are loaded, with tools
+    disabled (or only Read, inside read_dir, for looking at an image).
+    ANTHROPIC_API_KEY is removed from its environment: in -p mode Claude Code
+    would otherwise bill that key instead of the Pro plan.
+    """
+    binary = claude_bin()
+    if binary is None:
+        raise AIError(_not_enabled_message())
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    cmd = [binary, "-p", prompt,
+           "--output-format", "json",
+           "--json-schema", json.dumps(schema),
+           "--system-prompt", system,
+           "--no-session-persistence",
+           "--strict-mcp-config"]
+    if os.getenv("SEO_BOT_CLAUDE_MODEL"):
+        cmd += ["--model", os.environ["SEO_BOT_CLAUDE_MODEL"]]
+    # Variadic options go last so the prompt is never read as a tool name.
+    cmd += ["--tools", "Read", "--allowedTools", "Read"] if read_dir else ["--tools", ""]
+
+    with tempfile.TemporaryDirectory(prefix="seo-bot-") as workdir:
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                *cmd, cwd=read_dir or workdir, env=env,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            out, err = await asyncio.wait_for(proc.communicate(), timeout=CLAUDE_CODE_TIMEOUT)
+        except asyncio.TimeoutError as exc:
+            proc.kill()
+            raise AIError(f"Claude Code took longer than {CLAUDE_CODE_TIMEOUT} seconds.") from exc
+        except OSError as exc:
+            raise AIError(f"Could not start Claude Code: {exc}") from exc
+
+    text = out.decode(errors="replace").strip()
+    try:
+        data = json.loads(text) if text else {}
+    except json.JSONDecodeError:
+        data = {}
+    if proc.returncode != 0 or data.get("is_error"):
+        detail = data.get("result") or err.decode(errors="replace").strip()[-400:] or text[-400:]
+        if "login" in detail.lower() or "auth" in detail.lower():
+            detail += " (Log in once with `claude` or create a token with `claude setup-token`.)"
+        raise AIError(f"Claude Code failed: {detail}")
+    if isinstance(data.get("structured_output"), dict):
+        return data["structured_output"]
+    try:  # fall back to JSON in the plain result text
+        return json.loads(data.get("result", ""))
+    except (json.JSONDecodeError, TypeError) as exc:
+        raise AIError("Claude Code didn't return the expected structured answer.") from exc
+
+
 async def _structured_call(system: str, user: str, schema: dict, max_tokens: int, effort: str) -> dict:
     if not ai_enabled():
-        raise AIError("ANTHROPIC_API_KEY is not set. Add it to your environment to use AI features.")
+        raise AIError(_not_enabled_message())
+    if provider() == "claude-code":
+        return await _claude_code_call(system, user, schema)
     try:
         async with client().beta.messages.stream(
             model=MODEL,
@@ -306,10 +404,35 @@ Don't start with "image of" or "picture of". Don't stuff keywords. Don't guess n
 Set decorative=true only for backgrounds, dividers and abstract shapes that carry no meaning."""
 
 
+async def _describe_image_claude_code(image_url: str, page_context: str) -> dict:
+    import httpx  # local import: only needed here
+
+    try:
+        async with httpx.AsyncClient(follow_redirects=True, timeout=30) as http:
+            resp = await http.get(image_url)
+    except httpx.HTTPError as exc:
+        raise AIError(f"Could not download the image: {exc}") from exc
+    kind = resp.headers.get("content-type", "").split(";")[0]
+    ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}.get(kind)
+    if resp.status_code != 200 or ext is None:
+        raise AIError(f"Not a supported image ({resp.status_code}, {kind or 'unknown type'}).")
+    with tempfile.TemporaryDirectory(prefix="seo-bot-img-") as folder:
+        path = Path(folder) / f"image{ext}"
+        path.write_bytes(resp.content)
+        return await _claude_code_call(
+            ALT_SYSTEM,
+            f"Read the image file {path} and write its alt text. The image is on the page: {page_context[:300]}",
+            ALT_SCHEMA,
+            read_dir=folder,
+        )
+
+
 async def describe_image(image_url: str, page_context: str) -> dict:
     """Ask Claude to look at an image and write alt text for it."""
     if not ai_enabled():
-        raise AIError("ANTHROPIC_API_KEY is not set. Add it to your environment to use AI features.")
+        raise AIError(_not_enabled_message())
+    if provider() == "claude-code":
+        return await _describe_image_claude_code(image_url, page_context)
     try:
         message = await client().beta.messages.create(
             model=MODEL,
