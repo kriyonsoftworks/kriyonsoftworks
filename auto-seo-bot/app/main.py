@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import ai, autopilot, db, notify, rank_tracker
+from . import ai, autopilot, db, monitor, notify, rank_tracker
 from .odoo_client import OdooError, odoo_enabled
 from .help import explain
 from .planner import basic_plan
@@ -320,7 +320,21 @@ def autopilot_config() -> dict:
 @app.get("/autopilot", response_class=HTMLResponse)
 async def autopilot_page(request: Request):
     return render(request, "autopilot.html", cfg=autopilot_config(),
-                  runs=db.recent_runs(), queue=db.keyword_queue())
+                  runs=db.recent_runs(), queue=db.keyword_queue(),
+                  checks=db.monitor_state(), labels=monitor.LABELS)
+
+
+@app.post("/monitor/check")
+async def monitor_check():
+    try:
+        summary = await monitor.run()
+    except RuntimeError as exc:
+        return redirect("/autopilot", error=str(exc))
+    problems = [n for n, (ok, _) in summary["results"].items() if not ok]
+    if problems:
+        return redirect("/autopilot#watch",
+                        error="Problem found: " + ", ".join(monitor.LABELS.get(n, n) for n in problems))
+    return redirect("/autopilot#watch", notice="All website checks passed.")
 
 
 @app.post("/autopilot/run")

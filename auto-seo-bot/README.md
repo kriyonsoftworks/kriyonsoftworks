@@ -62,6 +62,19 @@ Alternatively `SEO_BOT_AI=api` + `ANTHROPIC_API_KEY` uses the paid API, and `SEO
 4. Start the dashboard, open **Autopilot**, add a few article keywords, and click **👀 Preview (change nothing)**.
    Check the planned changes, then click **▶ Run now**.
 
+### 🛡 Website watch (every hour)
+
+`python -m app.cli monitor` checks, without AI and without changing anything:
+
+- the site is online (homepage + any pages in `SEO_MONITOR_URLS`, comma-separated) and not very slow
+- the homepage isn't set to *noindex* (meta tag or `X-Robots-Tag` header)
+- robots.txt doesn't block the whole site
+- the homepage still has a title and meta description
+- the HTTPS certificate doesn't expire within 14 days
+
+It emails you when a problem appears, a reminder every 24 hours while it lasts, and when it's fixed. The server setup
+script schedules it hourly; results also show on the Autopilot page (with a **Check now** button).
+
 ### Run it every week automatically
 
 **Option A: cron (any Linux machine that's on at that time).** Run `crontab -e` and add:

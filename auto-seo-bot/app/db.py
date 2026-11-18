@@ -60,6 +60,14 @@ CREATE TABLE IF NOT EXISTS keyword_queue (
     status TEXT NOT NULL DEFAULT 'queued',   -- queued | drafted
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS monitor_checks (
+    name TEXT PRIMARY KEY,
+    ok INTEGER NOT NULL,
+    detail TEXT,
+    changed_at TEXT NOT NULL,     -- when it last switched between OK and problem
+    checked_at TEXT NOT NULL,
+    alerted_at TEXT               -- last alert email for this problem
+);
 CREATE TABLE IF NOT EXISTS rankings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     keyword_id INTEGER NOT NULL REFERENCES keywords(id) ON DELETE CASCADE,
@@ -265,3 +273,23 @@ def delete_queued_keyword(keyword_id: int) -> None:
 def keyword_queue() -> list[sqlite3.Row]:
     with connect() as c:
         return c.execute("SELECT * FROM keyword_queue ORDER BY status DESC, id").fetchall()
+
+
+# Monitor
+def monitor_state() -> dict[str, sqlite3.Row]:
+    with connect() as c:
+        return {r["name"]: r for r in c.execute("SELECT * FROM monitor_checks ORDER BY name")}
+
+
+def save_monitor_check(name: str, ok: bool, detail: str, changed: bool, alerted: bool) -> None:
+    stamp = now()
+    with connect() as c:
+        c.execute(
+            """INSERT INTO monitor_checks (name, ok, detail, changed_at, checked_at, alerted_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(name) DO UPDATE SET
+                 ok = excluded.ok, detail = excluded.detail, checked_at = excluded.checked_at,
+                 changed_at = CASE WHEN ? THEN excluded.changed_at ELSE monitor_checks.changed_at END,
+                 alerted_at = CASE WHEN ? THEN excluded.alerted_at ELSE monitor_checks.alerted_at END""",
+            (name, int(ok), detail, stamp, stamp, stamp if alerted else None, changed, alerted),
+        )

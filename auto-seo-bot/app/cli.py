@@ -48,6 +48,14 @@ async def _autopilot(dry_run: bool, article: bool) -> int:
     return 0 if run["status"] == "done" and not any(c["status"] == "failed" for c in db.run_changes(run_id)) else 1
 
 
+async def _monitor() -> int:
+    from . import monitor
+    summary = await monitor.run()
+    for name, (ok, detail) in summary["results"].items():
+        print(f"{'OK     ' if ok else 'PROBLEM'} {monitor.LABELS.get(name, name)}: {detail}")
+    return 0 if all(ok for ok, _ in summary["results"].values()) else 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="auto-seo-bot")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -59,6 +67,7 @@ def main() -> None:
     ap = sub.add_parser("autopilot", help="Audit the site and apply safe fixes in Odoo (see README)")
     ap.add_argument("--dry-run", action="store_true", help="Show what would change, change nothing")
     ap.add_argument("--no-article", action="store_true", help="Don't write an article draft")
+    sub.add_parser("monitor", help="Hourly website watch: check and email on problems (no AI, no changes)")
     kq = sub.add_parser("queue-keyword", help="Add article keywords for the autopilot")
     kq.add_argument("keywords", nargs="+")
     args = parser.parse_args()
@@ -68,6 +77,8 @@ def main() -> None:
         sys.exit(asyncio.run(_audit(args.url, args.pages, args.json)))
     if args.cmd == "autopilot":
         sys.exit(asyncio.run(_autopilot(args.dry_run, not args.no_article)))
+    if args.cmd == "monitor":
+        sys.exit(asyncio.run(_monitor()))
     if args.cmd == "queue-keyword":
         for kw in args.keywords:
             db.queue_keyword(kw)

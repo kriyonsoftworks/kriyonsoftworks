@@ -125,6 +125,33 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+sudo tee /etc/systemd/system/seo-monitor.service >/dev/null <<EOF
+[Unit]
+Description=Kriyon website watch (hourly, no changes)
+
+[Service]
+Type=oneshot
+User=$RUN_USER
+WorkingDirectory=$APP_DIR
+Environment=HOME=$RUN_HOME
+EnvironmentFile=$APP_DIR/.env
+ExecStart=$APP_DIR/.venv/bin/python -m app.cli monitor
+SuccessExitStatus=1
+EOF
+
+sudo tee /etc/systemd/system/seo-monitor.timer >/dev/null <<EOF
+[Unit]
+Description=Check the website every hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
 echo "==> HTTPS (Caddy)"
 sudo tee /etc/caddy/Caddyfile >/dev/null <<EOF
 $DOMAIN {
@@ -137,6 +164,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now seo-bot-web.service
 sudo systemctl restart seo-bot-web.service
 sudo systemctl enable --now seo-autopilot.timer
+sudo systemctl enable --now seo-monitor.timer
 sudo systemctl restart caddy
 
 echo
@@ -156,5 +184,6 @@ echo "     and put the token in .env as CLAUDE_CODE_OAUTH_TOKEN=..."
 echo "  2. Fill in ODOO_API_KEY (and SMTP settings) in .env:  nano $APP_DIR/.env"
 echo "  3. Apply settings:  sudo systemctl restart seo-bot-web"
 echo "  4. Preview run:     cd $APP_DIR && set -a && . ./.env && set +a && .venv/bin/python -m app.cli autopilot --dry-run"
-echo "  Next weekly run:    systemctl list-timers seo-autopilot.timer"
+echo "  Schedules:          systemctl list-timers 'seo-*'"
+echo "  (Autopilot fixes: Mondays 07:00. Website watch: every hour, emails only on problems.)"
 echo "============================================================"

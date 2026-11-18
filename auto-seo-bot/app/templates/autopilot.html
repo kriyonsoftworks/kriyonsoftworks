@@ -22,6 +22,22 @@
   <p class="small muted">Tip: run a <b>Preview</b> first. To run automatically every week, schedule <code>python -m app.cli autopilot</code> (see README).</p>
 </section>
 
+<section class="card" id="watch">
+  <div class="row between">
+    <h2>🛡 Website watch <span class="small muted">(every hour, no AI, never changes the site)</span></h2>
+    <form method="post" action="/monitor/check" data-busy="Checking your website…"><button class="ghost">Check now</button></form>
+  </div>
+  {% if checks %}
+  <table>
+    {% for name, c in checks.items() %}
+    <tr><td><span class="pill {{ 'on' if c.ok else 'off' }}">{{ 'OK' if c.ok else 'PROBLEM' }}</span></td>
+      <td><b>{{ labels.get(name, name) }}</b><br><span class="small muted">{{ c.detail }}</span></td>
+      <td class="small muted">checked {{ c.checked_at }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Not checked yet. Click <b>Check now</b>, or wait for the hourly check.</p>{% endif %}
+</section>
+
 <div class="grid2">
 <section class="card">
   <h2>Article keyword queue</h2>

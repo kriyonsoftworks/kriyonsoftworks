@@ -52,10 +52,9 @@ def build_report(run_id: int) -> tuple[str, str]:
     return subject, "\n".join(lines)
 
 
-def send_report(run_id: int) -> bool:
+def send_email(subject: str, body: str) -> bool:
     if not email_enabled():
         return False
-    subject, body = build_report(run_id)
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = os.getenv("SMTP_USER") or os.getenv("REPORT_TO").split(",")[0]
@@ -69,5 +68,11 @@ def send_report(run_id: int) -> bool:
             smtp.send_message(msg)
         return True
     except (OSError, smtplib.SMTPException) as exc:
-        log.warning("Could not send the autopilot report email: %s", exc)
+        log.warning("Could not send email %r: %s", subject, exc)
         return False
+
+
+def send_report(run_id: int) -> bool:
+    if not email_enabled():
+        return False
+    return send_email(*build_report(run_id))
