@@ -38,7 +38,7 @@ def env(tmp_path, monkeypatch):
 
     def run():
         client = httpx.AsyncClient(transport=httpx.MockTransport(site.handler), follow_redirects=True)
-        return asyncio.run(monitor.run(client))
+        return asyncio.run(monitor.run(client, server=False))
 
     return site, run, sent
 
@@ -109,4 +109,4 @@ def test_dashboard_check_now(env, monkeypatch):
     run()  # store a result
     with TestClient(app) as c:
         page = c.get("/autopilot").text
-        assert "Website watch" in page and "Website is online" in page and "All pages load normally." in page
+        assert "Website &amp; server watch" in page and "Disk:" in page and "Website is online" in page and "All pages load normally." in page

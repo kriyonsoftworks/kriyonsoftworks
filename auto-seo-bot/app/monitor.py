@@ -24,7 +24,7 @@ from urllib.parse import urljoin, urlparse
 import httpx
 from bs4 import BeautifulSoup
 
-from . import db, notify
+from . import db, notify, server_health
 from .crawler import USER_AGENT
 
 SLOW_SECONDS = 10
@@ -37,6 +37,9 @@ LABELS = {
     "robots": "robots.txt allows Google",
     "homepage_seo": "Homepage has title and description",
     "https_cert": "HTTPS certificate is valid",
+    "server_disk": "Server disk space",
+    "server_cpu": "Server CPU",
+    "server_memory": "Server memory",
 }
 
 
@@ -138,9 +141,13 @@ def _hours_since(stamp: str | None) -> float:
     return (datetime.now(timezone.utc) - then).total_seconds() / 3600
 
 
-async def run(client: httpx.AsyncClient | None = None) -> dict:
-    """Run all checks, store them, email if something changed. Returns a summary."""
-    results = await run_checks(client)
+async def run(client: httpx.AsyncClient | None = None, website: bool = True, server: bool = True) -> dict:
+    """Run the checks, store them, email if something changed. Returns a summary."""
+    results: dict[str, tuple[bool, str]] = {}
+    if website:
+        results.update(await run_checks(client))
+    if server:
+        results.update(server_health.checks())
     previous = db.monitor_state()
     new_problems, fixed, reminders = [], [], []
     for name, (ok, detail) in results.items():
@@ -155,7 +162,8 @@ async def run(client: httpx.AsyncClient | None = None) -> dict:
         db.save_monitor_check(name, ok, detail, changed, alert)
 
     if new_problems or reminders or fixed:
-        lines = [f"Website watch for {site()}", ""]
+        where = os.getenv("SEO_BOT_SITE") or os.getenv("ODOO_URL") or "your server"
+        lines = [f"Website & server watch for {where}", ""]
         for title, items in (("🚨 PROBLEM", new_problems), ("⏰ STILL A PROBLEM", reminders), ("✅ FIXED", fixed)):
             for name, detail in items:
                 lines.append(f"{title}: {LABELS.get(name, name)}")
@@ -164,8 +172,8 @@ async def run(client: httpx.AsyncClient | None = None) -> dict:
         if base:
             lines += ["", f"Dashboard: {base.rstrip('/')}/autopilot"]
         if new_problems or reminders:
-            subject = "🚨 Website problem: " + ", ".join(LABELS.get(n, n) for n, _ in new_problems + reminders)
+            subject = "🚨 Problem: " + ", ".join(LABELS.get(n, n) for n, _ in new_problems + reminders)
         else:
-            subject = "✅ Website problem fixed: " + ", ".join(LABELS.get(n, n) for n, _ in fixed)
+            subject = "✅ Fixed: " + ", ".join(LABELS.get(n, n) for n, _ in fixed)
         notify.send_email(subject[:150], "\n".join(lines))
     return {"results": results, "new_problems": new_problems, "reminders": reminders, "fixed": fixed}

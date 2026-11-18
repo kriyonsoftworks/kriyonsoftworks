@@ -48,9 +48,9 @@ async def _autopilot(dry_run: bool, article: bool) -> int:
     return 0 if run["status"] == "done" and not any(c["status"] == "failed" for c in db.run_changes(run_id)) else 1
 
 
-async def _monitor() -> int:
+async def _monitor(server_only: bool = False) -> int:
     from . import monitor
-    summary = await monitor.run()
+    summary = await monitor.run(website=not server_only)
     for name, (ok, detail) in summary["results"].items():
         print(f"{'OK     ' if ok else 'PROBLEM'} {monitor.LABELS.get(name, name)}: {detail}")
     return 0 if all(ok for ok, _ in summary["results"].values()) else 1
@@ -67,7 +67,8 @@ def main() -> None:
     ap = sub.add_parser("autopilot", help="Audit the site and apply safe fixes in Odoo (see README)")
     ap.add_argument("--dry-run", action="store_true", help="Show what would change, change nothing")
     ap.add_argument("--no-article", action="store_true", help="Don't write an article draft")
-    sub.add_parser("monitor", help="Hourly website watch: check and email on problems (no AI, no changes)")
+    mon = sub.add_parser("monitor", help="Website + server watch: check and email on problems (no AI, no changes)")
+    mon.add_argument("--server-only", action="store_true", help="Only check disk, CPU and memory")
     kq = sub.add_parser("queue-keyword", help="Add article keywords for the autopilot")
     kq.add_argument("keywords", nargs="+")
     args = parser.parse_args()
@@ -78,7 +79,7 @@ def main() -> None:
     if args.cmd == "autopilot":
         sys.exit(asyncio.run(_autopilot(args.dry_run, not args.no_article)))
     if args.cmd == "monitor":
-        sys.exit(asyncio.run(_monitor()))
+        sys.exit(asyncio.run(_monitor(args.server_only)))
     if args.cmd == "queue-keyword":
         for kw in args.keywords:
             db.queue_keyword(kw)

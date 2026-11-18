@@ -24,9 +24,14 @@
 
 <section class="card" id="watch">
   <div class="row between">
-    <h2>🛡 Website watch <span class="small muted">(every hour, no AI, never changes the site)</span></h2>
+    <h2>🛡 Website &amp; server watch <span class="small muted">(no AI, never changes the site)</span></h2>
     <form method="post" action="/monitor/check" data-busy="Checking your website…"><button class="ghost">Check now</button></form>
   </div>
+  <p class="small">
+    <span class="pill {{ 'off' if health.disk_low else 'on' }}">💾 Disk: {{ health.disk_free_gb }} GB free of {{ health.disk_total_gb }} GB</span>
+    {% if health.cpu_pct is not none %}<span class="pill {{ 'off' if health.cpu_high else 'on' }}">🧠 CPU: {{ health.cpu_pct }}% (15 min)</span>{% endif %}
+    {% if health.mem_available_pct is not none %}<span class="pill {{ 'off' if health.mem_low else 'on' }}">📈 Memory free: {{ health.mem_available_pct }}%</span>{% endif %}
+  </p>
   {% if checks %}
   <table>
     {% for name, c in checks.items() %}

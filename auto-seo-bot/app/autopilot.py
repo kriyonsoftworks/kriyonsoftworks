@@ -25,7 +25,7 @@ from urllib.parse import urljoin, urlparse
 import httpx
 import markdown as md
 
-from . import ai, db, notify
+from . import ai, db, notify, server_health
 from .auditor import AuditReport, audit
 from .crawler import USER_AGENT, crawl
 from .odoo_client import Odoo, OdooError
@@ -287,6 +287,11 @@ async def run(mode: str = "apply", write_article: bool = True, odoo: Odoo | None
     if mode not in ("apply", "dry-run"):
         raise ValueError("mode must be 'apply' or 'dry-run'")
     r = Run(mode)
+    blocker = server_health.autopilot_blocker()
+    if blocker:
+        db.finish_run(r.id, "skipped", blocker)
+        notify.send_report(r.id)
+        return r.id
     audit_id = score = None
     try:
         result = await crawl(site_url(), max_pages=max_pages or int(os.getenv("SEO_BOT_MAX_PAGES", "40")))

@@ -152,6 +152,38 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+sudo tee /etc/systemd/system/seo-server-watch.service >/dev/null <<EOF
+[Unit]
+Description=Kriyon server watch (disk, CPU, memory)
+
+[Service]
+Type=oneshot
+User=$RUN_USER
+WorkingDirectory=$APP_DIR
+Environment=HOME=$RUN_HOME
+EnvironmentFile=$APP_DIR/.env
+ExecStart=$APP_DIR/.venv/bin/python -m app.cli monitor --server-only
+SuccessExitStatus=1
+EOF
+
+sudo tee /etc/systemd/system/seo-server-watch.timer >/dev/null <<EOF
+[Unit]
+Description=Check server disk, CPU and memory every 10 minutes
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+echo "==> Log size limit"
+# Keep system logs from filling the small disk.
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=200M\n' | sudo tee /etc/systemd/journald.conf.d/size.conf >/dev/null
+sudo systemctl restart systemd-journald
+
 echo "==> HTTPS (Caddy)"
 sudo tee /etc/caddy/Caddyfile >/dev/null <<EOF
 $DOMAIN {
@@ -165,6 +197,7 @@ sudo systemctl enable --now seo-bot-web.service
 sudo systemctl restart seo-bot-web.service
 sudo systemctl enable --now seo-autopilot.timer
 sudo systemctl enable --now seo-monitor.timer
+sudo systemctl enable --now seo-server-watch.timer
 sudo systemctl restart caddy
 
 echo
@@ -185,5 +218,5 @@ echo "  2. Fill in ODOO_API_KEY (and SMTP settings) in .env:  nano $APP_DIR/.env
 echo "  3. Apply settings:  sudo systemctl restart seo-bot-web"
 echo "  4. Preview run:     cd $APP_DIR && set -a && . ./.env && set +a && .venv/bin/python -m app.cli autopilot --dry-run"
 echo "  Schedules:          systemctl list-timers 'seo-*'"
-echo "  (Autopilot fixes: Mondays 07:00. Website watch: every hour, emails only on problems.)"
+echo "  (Autopilot fixes: Mondays 07:00. Website watch: hourly. Server disk/CPU/memory: every 10 min.)"
 echo "============================================================"

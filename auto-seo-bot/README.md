@@ -75,6 +75,30 @@ Alternatively `SEO_BOT_AI=api` + `ANTHROPIC_API_KEY` uses the paid API, and `SEO
 It emails you when a problem appears, a reminder every 24 hours while it lasts, and when it's fixed. The server setup
 script schedules it hourly; results also show on the Autopilot page (with a **Check now** button).
 
+### 🖥 Server watch (every 10 minutes)
+
+`python -m app.cli monitor --server-only` checks the server the bot runs on and emails you:
+
+| Check | Email when | Protection |
+|---|---|---|
+| Disk space | less than **1 GB** free (`SERVER_DISK_WARN_GB`) | below **200 MB** (`SERVER_DISK_STOP_MB`) the disk counts as full and the Autopilot **refuses to run** until space is freed |
+| CPU | 15-minute load above **90%** of all cores (`SERVER_CPU_WARN_PCT`) | the Autopilot **postpones** its run |
+| Memory | less than **10%** available (`SERVER_MEM_WARN_PCT`) | the Autopilot **postpones** its run |
+
+The bot never shuts down the whole server (it would then be unable to alert you or recover); it pauses its own heavy
+work. The setup script also caps system logs at 200 MB so they can't fill a small disk.
+
+**Server disk full? Free space safely:**
+
+```bash
+sudo journalctl --vacuum-size=100M        # old system logs
+sudo apt-get clean                        # downloaded package files
+rm -f ~/kriyon-auto-seo-bot*.zip          # old uploaded zips
+du -sh ~/* ~/auto-seo-bot/* | sort -h     # see what's big
+```
+
+If it fills up again, make the boot volume bigger in Oracle (Always Free includes 200 GB in total).
+
 ### Run it every week automatically
 
 **Option A: cron (any Linux machine that's on at that time).** Run `crontab -e` and add:

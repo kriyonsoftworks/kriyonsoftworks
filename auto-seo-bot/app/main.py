@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import ai, autopilot, db, monitor, notify, rank_tracker
+from . import ai, autopilot, db, monitor, notify, rank_tracker, server_health
 from .odoo_client import OdooError, odoo_enabled
 from .help import explain
 from .planner import basic_plan
@@ -321,7 +321,7 @@ def autopilot_config() -> dict:
 async def autopilot_page(request: Request):
     return render(request, "autopilot.html", cfg=autopilot_config(),
                   runs=db.recent_runs(), queue=db.keyword_queue(),
-                  checks=db.monitor_state(), labels=monitor.LABELS)
+                  checks=db.monitor_state(), labels=monitor.LABELS, health=server_health.read())
 
 
 @app.post("/monitor/check")
