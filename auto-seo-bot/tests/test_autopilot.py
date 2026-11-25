@@ -94,6 +94,7 @@ def env(tmp_path, monkeypatch, site_url):  # noqa: F811
     monkeypatch.delenv("SMTP_HOST", raising=False)
     monkeypatch.delenv("GSC_SERVICE_ACCOUNT_JSON", raising=False)
     monkeypatch.delenv("AUTOPILOT_PUBLISH_AFTER_DAYS", raising=False)
+    monkeypatch.setenv("AUTOPILOT_ARTICLES", "on")  # article tests; the default (off) is tested separately
     db.init()
 
     async def fake_meta(report, max_pages=10):

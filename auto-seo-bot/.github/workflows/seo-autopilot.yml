@@ -9,11 +9,6 @@ on:
         type: choice
         options: [live, preview]
         default: live
-      article:
-        description: "Write an article draft? (schedule = Mon and Thu)"
-        type: choice
-        options: [schedule, "yes", "no"]
-        default: schedule
 permissions:
   contents: write
 concurrency:
@@ -39,12 +34,12 @@ jobs:
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
       REPORT_TO: ${{ vars.REPORT_TO }}
       SEO_MONITOR_URLS: ${{ vars.SEO_MONITOR_URLS }}
+      AUTOPILOT_ARTICLES: ${{ vars.AUTOPILOT_ARTICLES || 'off' }}
       AUTOPILOT_ARTICLE_DAYS: ${{ vars.AUTOPILOT_ARTICLE_DAYS || 'Mon,Thu' }}
       AUTOPILOT_PUBLISH_AFTER_DAYS: ${{ vars.AUTOPILOT_PUBLISH_AFTER_DAYS || '3' }}
       AUTOPILOT_REPORT_DAY: ${{ vars.AUTOPILOT_REPORT_DAY || 'Mon' }}
       AUTOPILOT_MAX_CHANGES: ${{ vars.AUTOPILOT_MAX_CHANGES || '10' }}
       MODE: ${{ inputs.mode || 'live' }}
-      ARTICLE: ${{ inputs.article || 'schedule' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -61,8 +56,6 @@ jobs:
         run: |
           args=()
           [ "$MODE" = "preview" ] && args+=(--dry-run)
-          [ "$ARTICLE" = "yes" ] && args+=(--article)
-          [ "$ARTICLE" = "no" ] && args+=(--no-article)
           python -m app.cli autopilot "${args[@]}"
       - name: Save results and dashboard
         if: always()

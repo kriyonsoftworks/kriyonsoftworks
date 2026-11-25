@@ -41,6 +41,11 @@ DESC_LEN = (70, 165)
 IMG_TAG = re.compile(r"<img\b[^>]*>", re.I)
 
 
+def articles_enabled() -> bool:
+    """Blog articles need Odoo's Blog app. Off by default (e.g. Odoo One App Free + eCommerce)."""
+    return os.getenv("AUTOPILOT_ARTICLES", "off").strip().lower() in ("on", "1", "true", "yes")
+
+
 def article_today() -> bool:
     """Articles are written on AUTOPILOT_ARTICLE_DAYS (default Mon,Thu); other days only fix."""
     days = [d.strip()[:3].lower() for d in os.getenv("AUTOPILOT_ARTICLE_DAYS", "Mon,Thu").split(",") if d.strip()]
@@ -316,7 +321,9 @@ async def verify_live(run: Run) -> None:
 # Run ---------------------------------------------------------------------------------------
 async def run(mode: str = "apply", write_article: bool | None = None, odoo: Odoo | None = None,
               max_pages: int | None = None) -> int:
-    if write_article is None:
+    if not articles_enabled():
+        write_article = False
+    elif write_article is None:
         write_article = article_today()
     if mode not in ("apply", "dry-run"):
         raise ValueError("mode must be 'apply' or 'dry-run'")

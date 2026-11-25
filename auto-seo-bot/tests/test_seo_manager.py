@@ -195,3 +195,33 @@ def test_dashboard_shows_everything(env):
     assert "Guide to odoo implementation steps" in page
     assert "[**Actions** tab](https://github.com/kriyonsoftworks/seo-bot/actions)" in page
     assert "| drafted |" in page                                     # keyword queue status
+
+
+def test_articles_off_by_default(env, monkeypatch):
+    """Odoo One App Free has no Blog app: no drafts, no publishing, topics become content ideas."""
+    from app import dashboard
+    fake, odoo, site = env
+    monkeypatch.delenv("AUTOPILOT_ARTICLES")
+    monkeypatch.setenv("GSC_SERVICE_ACCOUNT_JSON", "{}")
+    monkeypatch.setenv("GSC_SITE_URL", site)
+
+    async def fake_query(dimensions, days=28, row_limit=1000, end_offset=3, transport=None, token=None):
+        if dimensions == ["query"]:
+            return [Row(["odoo for logistics companies"], 0, 40, 0, 38.0)]
+        if dimensions == ["date"]:
+            return [Row(["2026-11-20"], 1, 10, 0.1, 20.0)]
+        return []
+
+    monkeypatch.setattr(gsc, "query", fake_query)
+    db.queue_keyword("odoo implementation steps")
+    run_id = asyncio.run(autopilot.run("apply", odoo=odoo, write_article=True, max_pages=15))  # even if asked
+    changes = db.run_changes(run_id)
+    assert not [c for c in changes if c["kind"].startswith("blog")]
+    assert not [w for w in fake.writes if w[0] in ("post", "post_write")]
+    insights = json.loads(db.get_run(run_id)["insights"])
+    assert insights["content_ideas"] == ["odoo for logistics companies"] and "new_topics" not in insights
+    assert db.next_keyword()["keyword"] == "odoo implementation steps"       # queue untouched
+    body = notify.build_report(run_id)[1]
+    assert "Content ideas from your Google data" in body and "odoo for logistics companies" in body
+    page = dashboard.render()
+    assert "Article drafts" not in page and "keyword queue" not in page and "Add keywords" not in page

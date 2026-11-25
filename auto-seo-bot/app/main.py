@@ -314,6 +314,7 @@ def autopilot_config() -> dict:
         "ai_label": ai.ai_label(),
         "email": notify.email_enabled(),
         "max_changes": autopilot.max_changes(),
+        "articles": autopilot.articles_enabled(),
     }
 
 

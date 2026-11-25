@@ -78,6 +78,10 @@ def manager_section(ins: dict) -> list[str]:
         out.append("Close to Google page 1 (I'm working on these):")
         for n in ins["near_page_one"]:
             out.append(f"  • '{n['search']}' → {n['page']} (position {n['position']})")
+    if ins.get("content_ideas"):
+        out.append("Content ideas from your Google data (people search these, your site barely shows up): "
+                   + ", ".join(ins["content_ideas"]) + ". Add a section about them to a matching page or "
+                   "product description.")
     if ins.get("new_topics"):
         out.append("New article topics found in your Google data: " + ", ".join(ins["new_topics"]))
     if ins.get("task"):

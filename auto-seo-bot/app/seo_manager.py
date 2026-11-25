@@ -154,7 +154,9 @@ async def publish_due_drafts(run, odoo) -> None:
 # 4. Insights for the report ---------------------------------------------------------------------
 async def run_manager(run, report: AuditReport, odoo) -> dict:
     insights: dict = {"task": task_of_the_week()}
-    await publish_due_drafts(run, odoo)
+    from .autopilot import articles_enabled  # avoid import cycle
+    if articles_enabled():
+        await publish_due_drafts(run, odoo)
     if not gsc.gsc_enabled():
         insights["gsc"] = "Google Search Console not connected yet (see README)."
         return insights
@@ -166,6 +168,9 @@ async def run_manager(run, report: AuditReport, odoo) -> dict:
         {"page": r.keys[0], "search": r.keys[1], "position": round(r.position, 1), "impressions": int(r.impressions)}
         for r in gsc.striking_distance(page_query_rows)[:5]
     ]
-    insights["new_topics"] = queue_topics(query_rows)
+    if articles_enabled():
+        insights["new_topics"] = queue_topics(query_rows)
+    else:
+        insights["content_ideas"] = gsc.article_topics(query_rows, limit=5)
     await improve_low_ctr(run, report, odoo, page_rows, page_query_rows)
     return insights

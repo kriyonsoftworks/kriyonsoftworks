@@ -106,8 +106,8 @@ With Search Console connected, every daily run also works like an SEO expert:
 - **Titles people don't click:** pages Google shows on page 1 with far fewer clicks than normal for their position get a
   new title and description, written for the searches people actually use (max `AUTOPILOT_GSC_REWRITES`=2 pages per
   run, each page at most once every 30 days; undoable).
-- **New article topics** from searches where the site is barely visible are added to the keyword queue automatically.
-- **Articles** are written on `AUTOPILOT_ARTICLE_DAYS` (default `Mon,Thu`) as drafts and **published automatically
+- **Content ideas** from searches where the site is barely visible appear in the report (with articles on, they're queued as article topics instead).
+- **Articles** (only with `AUTOPILOT_ARTICLES=on`, which needs Odoo's Blog app; off by default) are written on `AUTOPILOT_ARTICLE_DAYS` (default `Mon,Thu`) as drafts and **published automatically
   after `AUTOPILOT_PUBLISH_AFTER_DAYS`=3 days** unless you delete the draft in Odoo (= reject). You can edit it
   before then. Set it to `0` to always publish by hand.
 - **Weekly report** (on `AUTOPILOT_REPORT_DAY`, default Monday): Google clicks, impressions and position vs the week
@@ -183,10 +183,9 @@ can't bill you (runs just pause if the free minutes ever run out).
 
 | Workflow | When | |
 |---|---|---|
-| **SEO Autopilot** | daily 07:00 India time (+ Run workflow button: live / preview, article yes/no) | fixes, SEO manager, articles Mon+Thu |
+| **SEO Autopilot** | daily 07:00 India time (+ Run workflow button: live / preview) | fixes and SEO manager |
 | **SEO Website watch** | every 2 hours (+ button) | emails you on problems |
 | **SEO Undo a change** | button | type the change number from the dashboard |
-| **SEO Add keywords** | button | comma-separated article topics |
 
 After every run the bot saves its history (`data/seo_bot.db`) and refreshes **`DASHBOARD.md`** in the repository,
 so the next run remembers everything and you can see all data on GitHub (also in the GitHub mobile app).

@@ -4,7 +4,7 @@
 <section class="card">
   <h1>🤖 SEO autopilot</h1>
   <p class="muted">Checks your website on a schedule and fixes safe problems in Odoo by itself: page titles, Google descriptions,
-  image descriptions and robots.txt. It writes one article per run and saves it as an <b>unpublished draft</b> for you to review.
+  image descriptions and robots.txt{% if cfg.articles %}, and writes article drafts for your blog{% endif %}.
   Every change can be undone.</p>
   <div class="status">
     <span class="pill {{ 'on' if cfg.site else 'off' }}">Website: {{ cfg.site or 'not set (SEO_BOT_SITE)' }}</span>
@@ -14,7 +14,7 @@
     <span class="pill">Max {{ cfg.max_changes }} changes per run</span>
   </div>
   <form method="post" action="/autopilot/run" class="row" data-busy="Autopilot is checking and fixing your website… this can take a few minutes.">
-    <label class="small"><input type="checkbox" name="article" value="1" style="width:auto"> Also write an article draft</label>
+    {% if cfg.articles %}<label class="small"><input type="checkbox" name="article" value="1" style="width:auto"> Also write an article draft</label>{% endif %}
     <button name="mode" value="dry-run" class="ghost" {% if not cfg.odoo %}disabled{% endif %}>👀 Preview (change nothing)</button>
     <button name="mode" value="apply" {% if not cfg.odoo %}disabled{% endif %}
       onclick="return confirm('Apply safe fixes to your live website now? Every change can be undone.')">▶ Run now</button>
@@ -44,6 +44,7 @@
 </section>
 
 <div class="grid2">
+{% if cfg.articles %}
 <section class="card">
   <h2>Article keyword queue</h2>
   <p class="small muted">Each run writes one draft for the next keyword.</p>
@@ -58,6 +59,7 @@
     {% else %}<tr><td class="muted">Queue is empty.</td></tr>{% endfor %}
   </table>
 </section>
+{% endif %}
 <section class="card">
   <h2>Run history</h2>
   <table>

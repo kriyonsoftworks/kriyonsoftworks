@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 
-from . import db, monitor, notify, seo_manager
+from . import autopilot, db, monitor, notify, seo_manager
 
 STATUS = {"applied": "✅", "planned": "📝", "skipped": "⏭️", "failed": "❌", "undone": "↩️"}
 
@@ -54,7 +54,7 @@ def render(actions_url: str | None = None) -> str:
         published = {json.loads(r["target"]).get("id") for r in c.execute(
             "SELECT target FROM autopilot_changes WHERE kind = 'blog_publish'").fetchall()}
     waiting = [d for d in drafts if json.loads(d["target"]).get("id") not in published]
-    if waiting:
+    if waiting and autopilot.articles_enabled():
         days = seo_manager.publish_after_days()
         out += ["## ✍️ Article drafts", "",
                 "Delete a draft in Odoo (Website → Blog) to reject it." if days > 0 else
@@ -69,7 +69,7 @@ def render(actions_url: str | None = None) -> str:
         out.append("")
 
     # Keyword queue -----------------------------------------------------------------------------------
-    queue = db.keyword_queue()
+    queue = db.keyword_queue() if autopilot.articles_enabled() else []
     if queue:
         out += ["## 🔑 Article keyword queue", "", "| Keyword | Status |", "|---|---|"]
         out += [f"| {_cell(k['keyword'])} | {k['status']} |" for k in queue]
@@ -100,6 +100,5 @@ def render(actions_url: str | None = None) -> str:
             "- **SEO Autopilot**: run now (choose *preview* to only see what would change)",
             "- **SEO Website watch**: check the website now",
             "- **SEO Undo a change**: type the change number (# column above)",
-            "- **SEO Add keywords**: add article topics, separated by commas",
             ""]
     return "\n".join(out)
