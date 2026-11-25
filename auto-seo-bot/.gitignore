@@ -6,3 +6,6 @@ __pycache__/
 .venv/
 gsc-key.json
 *-key.json
+
+# The GitHub Actions setup keeps the bot's history here (committed on purpose)
+!data/seo_bot.db

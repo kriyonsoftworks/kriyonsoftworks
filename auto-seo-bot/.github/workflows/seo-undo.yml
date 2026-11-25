@@ -1,0 +1,54 @@
+name: SEO Undo a change
+on:
+  workflow_dispatch:
+    inputs:
+      change_id:
+        description: "Change number to undo (the # column on DASHBOARD.md)"
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: seo-bot-data   # one run at a time, so saved history never conflicts
+  cancel-in-progress: false
+jobs:
+  undo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SEO_BOT_DB: data/seo_bot.db
+      SEO_BOT_AI: claude-code
+      SEO_BOT_SITE: ${{ vars.SEO_BOT_SITE }}
+      ODOO_URL: ${{ vars.ODOO_URL }}
+      ODOO_WEBSITE_ID: ${{ vars.ODOO_WEBSITE_ID || '1' }}
+      ODOO_API_KEY: ${{ secrets.ODOO_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+      GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
+      SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
+      SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
+      SMTP_USER: ${{ vars.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      REPORT_TO: ${{ vars.REPORT_TO }}
+      SEO_MONITOR_URLS: ${{ vars.SEO_MONITOR_URLS }}
+      AUTOPILOT_ARTICLE_DAYS: ${{ vars.AUTOPILOT_ARTICLE_DAYS || 'Mon,Thu' }}
+      AUTOPILOT_PUBLISH_AFTER_DAYS: ${{ vars.AUTOPILOT_PUBLISH_AFTER_DAYS || '3' }}
+      AUTOPILOT_REPORT_DAY: ${{ vars.AUTOPILOT_REPORT_DAY || 'Mon' }}
+      AUTOPILOT_MAX_CHANGES: ${{ vars.AUTOPILOT_MAX_CHANGES || '10' }}
+      CHANGE_ID: ${{ inputs.change_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the bot
+        run: pip install -q -r requirements.txt
+      - name: Undo
+        run: |
+          if ! [[ "$CHANGE_ID" =~ ^[0-9]+$ ]]; then echo "Please enter a number, e.g. 12" >&2; exit 1; fi
+          python -m app.cli undo "$CHANGE_ID"
+      - name: Save results and dashboard
+        if: always()
+        run: |
+          bash deploy/github-save.sh "Undo change no. $CHANGE_ID"

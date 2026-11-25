@@ -1,0 +1,69 @@
+name: SEO Autopilot
+on:
+  schedule:
+    - cron: "30 1 * * *"   # every day 07:00 India time (01:30 UTC)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "live = apply fixes · preview = only show what would change"
+        type: choice
+        options: [live, preview]
+        default: live
+      article:
+        description: "Write an article draft? (schedule = Mon and Thu)"
+        type: choice
+        options: [schedule, "yes", "no"]
+        default: schedule
+permissions:
+  contents: write
+concurrency:
+  group: seo-bot-data   # one run at a time, so saved history never conflicts
+  cancel-in-progress: false
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SEO_BOT_DB: data/seo_bot.db
+      SEO_BOT_AI: claude-code
+      SEO_BOT_SITE: ${{ vars.SEO_BOT_SITE }}
+      ODOO_URL: ${{ vars.ODOO_URL }}
+      ODOO_WEBSITE_ID: ${{ vars.ODOO_WEBSITE_ID || '1' }}
+      ODOO_API_KEY: ${{ secrets.ODOO_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+      GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
+      SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
+      SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
+      SMTP_USER: ${{ vars.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      REPORT_TO: ${{ vars.REPORT_TO }}
+      SEO_MONITOR_URLS: ${{ vars.SEO_MONITOR_URLS }}
+      AUTOPILOT_ARTICLE_DAYS: ${{ vars.AUTOPILOT_ARTICLE_DAYS || 'Mon,Thu' }}
+      AUTOPILOT_PUBLISH_AFTER_DAYS: ${{ vars.AUTOPILOT_PUBLISH_AFTER_DAYS || '3' }}
+      AUTOPILOT_REPORT_DAY: ${{ vars.AUTOPILOT_REPORT_DAY || 'Mon' }}
+      AUTOPILOT_MAX_CHANGES: ${{ vars.AUTOPILOT_MAX_CHANGES || '10' }}
+      MODE: ${{ inputs.mode || 'live' }}
+      ARTICLE: ${{ inputs.article || 'schedule' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the bot
+        run: pip install -q -r requirements.txt
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the autopilot
+        run: |
+          args=()
+          [ "$MODE" = "preview" ] && args+=(--dry-run)
+          [ "$ARTICLE" = "yes" ] && args+=(--article)
+          [ "$ARTICLE" = "no" ] && args+=(--no-article)
+          python -m app.cli autopilot "${args[@]}"
+      - name: Save results and dashboard
+        if: always()
+        run: bash deploy/github-save.sh "Autopilot ($MODE)"

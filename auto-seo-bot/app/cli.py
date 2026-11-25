@@ -48,9 +48,9 @@ async def _autopilot(dry_run: bool, article: bool | None) -> int:
     return 0 if run["status"] == "done" and not any(c["status"] == "failed" for c in db.run_changes(run_id)) else 1
 
 
-async def _monitor(server_only: bool = False) -> int:
+async def _monitor(server_only: bool = False, website_only: bool = False) -> int:
     from . import monitor
-    summary = await monitor.run(website=not server_only)
+    summary = await monitor.run(website=not server_only, server=not website_only)
     for name, (ok, detail) in summary["results"].items():
         print(f"{'OK     ' if ok else 'PROBLEM'} {monitor.LABELS.get(name, name)}: {detail}")
     return 0 if all(ok for ok, _ in summary["results"].values()) else 1
@@ -70,8 +70,14 @@ def main() -> None:
     ap.add_argument("--article", action="store_true", help="Write an article today even if it's not an article day")
     mon = sub.add_parser("monitor", help="Website + server watch: check and email on problems (no AI, no changes)")
     mon.add_argument("--server-only", action="store_true", help="Only check disk, CPU and memory")
+    mon.add_argument("--website-only", action="store_true", help="Only check the website (e.g. on GitHub Actions)")
+    un = sub.add_parser("undo", help="Undo one autopilot change by its number")
+    un.add_argument("change_id", type=int)
+    dash = sub.add_parser("dashboard", help="Write DASHBOARD.md with all the bot's data")
+    dash.add_argument("--output", default="DASHBOARD.md")
+    dash.add_argument("--actions-url", default=None)
     kq = sub.add_parser("queue-keyword", help="Add article keywords for the autopilot")
-    kq.add_argument("keywords", nargs="+")
+    kq.add_argument("keywords", nargs="+", help="Keywords; one argument may also hold several, comma-separated")
     args = parser.parse_args()
 
     db.init()
@@ -81,11 +87,22 @@ def main() -> None:
         article = True if args.article else (False if args.no_article else None)
         sys.exit(asyncio.run(_autopilot(args.dry_run, article)))
     if args.cmd == "monitor":
-        sys.exit(asyncio.run(_monitor(args.server_only)))
+        sys.exit(asyncio.run(_monitor(args.server_only, args.website_only)))
     if args.cmd == "queue-keyword":
-        for kw in args.keywords:
+        keywords = [k.strip() for arg in args.keywords for k in arg.replace("\n", ",").split(",") if k.strip()]
+        for kw in keywords:
             db.queue_keyword(kw)
-        print(f"Queued {len(args.keywords)} keyword(s).")
+        print(f"Queued {len(keywords)} keyword(s): {', '.join(keywords)}")
+        sys.exit(0)
+    if args.cmd == "undo":
+        from . import autopilot
+        print(asyncio.run(autopilot.undo(args.change_id)))
+        sys.exit(0)
+    if args.cmd == "dashboard":
+        from . import dashboard
+        with open(args.output, "w") as f:
+            f.write(dashboard.render(args.actions_url))
+        print(f"Wrote {args.output}")
         sys.exit(0)
     sys.exit(asyncio.run(_check_ranks()))
 

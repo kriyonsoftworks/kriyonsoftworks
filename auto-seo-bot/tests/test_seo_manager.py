@@ -180,3 +180,18 @@ def test_bad_google_key_gives_clear_error(monkeypatch, value, match):
     monkeypatch.setenv("GSC_SERVICE_ACCOUNT_JSON", value)
     with pytest.raises(gsc.GSCError, match=match):
         gsc._access_token()
+
+
+def test_dashboard_shows_everything(env):
+    from app import dashboard
+    fake, odoo, _ = env
+    db.queue_keyword("odoo implementation steps")
+    run_id = asyncio.run(autopilot.run("apply", odoo=odoo, write_article=True, max_pages=15))
+    page = dashboard.render("https://github.com/kriyonsoftworks/seo-bot/actions")
+    assert "## SEO score: **" in page
+    assert f"### Run #{run_id} · live" in page
+    assert "Google description" in page and "| ✅ |" in page          # changes table with status
+    assert "## ✍️ Article drafts" in page and "(unless deleted)" in page
+    assert "Guide to odoo implementation steps" in page
+    assert "[**Actions** tab](https://github.com/kriyonsoftworks/seo-bot/actions)" in page
+    assert "| drafted |" in page                                     # keyword queue status

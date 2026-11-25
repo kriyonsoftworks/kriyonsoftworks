@@ -176,6 +176,31 @@ Then: `sudo systemctl daemon-reload && sudo systemctl enable --now seo-autopilot
 Command-line options: `python -m app.cli autopilot --dry-run` (preview), `--no-article`, and
 `python -m app.cli queue-keyword "odoo implementation steps" "odoo for manufacturing"`.
 
+## 🐙 Run it on GitHub Actions (free, no card)
+
+GitHub runs the bot on its own machines on a schedule. Nothing to host, and without a payment method on file GitHub
+can't bill you (runs just pause if the free minutes ever run out).
+
+| Workflow | When | |
+|---|---|---|
+| **SEO Autopilot** | daily 07:00 India time (+ Run workflow button: live / preview, article yes/no) | fixes, SEO manager, articles Mon+Thu |
+| **SEO Website watch** | every 2 hours (+ button) | emails you on problems |
+| **SEO Undo a change** | button | type the change number from the dashboard |
+| **SEO Add keywords** | button | comma-separated article topics |
+
+After every run the bot saves its history (`data/seo_bot.db`) and refreshes **`DASHBOARD.md`** in the repository,
+so the next run remembers everything and you can see all data on GitHub (also in the GitHub mobile app).
+Use a **private** repository: about 2,000 free minutes/month; this setup uses roughly 600-1,000.
+
+**Secrets** (Settings → Secrets and variables → Actions → *Secrets*): `CLAUDE_CODE_OAUTH_TOKEN`, `ODOO_API_KEY`,
+`SMTP_PASSWORD`, `GSC_SERVICE_ACCOUNT_JSON` (paste the whole JSON key file).
+
+**Variables** (same page → *Variables*): `SEO_BOT_SITE`, `ODOO_URL` (both `https://www.kriyonsoftworks.com`),
+`SMTP_USER`, `REPORT_TO`, `GSC_SITE_URL` (`https://www.kriyonsoftworks.com/`). Optional: `SEO_MONITOR_URLS`,
+`AUTOPILOT_ARTICLE_DAYS`, `AUTOPILOT_PUBLISH_AFTER_DAYS`, `AUTOPILOT_REPORT_DAY`, `AUTOPILOT_MAX_CHANGES`.
+
+To change a schedule, edit the `cron:` line in `.github/workflows/*.yml` (times are UTC; India = UTC+5:30).
+
 ## ☁️ Run it online for free (Oracle Cloud Always Free)
 
 1. Create an Oracle Cloud account and an **Ubuntu 24.04** server (Always Free shape).
