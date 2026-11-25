@@ -37,8 +37,8 @@ jobs:
       AUTOPILOT_MAX_CHANGES: ${{ vars.AUTOPILOT_MAX_CHANGES || '10' }}
       CHANGE_ID: ${{ inputs.change_id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
