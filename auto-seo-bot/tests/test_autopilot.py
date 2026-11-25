@@ -29,11 +29,14 @@ class FakeOdoo:
                       101: {"arch_db": "<div><p>Short post.</p></div>", "write_date": "2026-11-01"}}
         self.posts = {}
         self.writes = []
+        self.blog_app = True
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         assert request.headers["Authorization"] == "Bearer test-key"
         _, _, model, method = request.url.path.rsplit("/", 3)
         kw = json.loads(request.content or b"{}")
+        if model.startswith("blog.") and not self.blog_app:
+            return httpx.Response(404, json={"message": f"the model '{model}' does not exist"})
         return httpx.Response(200, json=self.dispatch(model, method, kw))
 
     def dispatch(self, model, method, kw):
@@ -218,3 +221,34 @@ def test_concurrent_edit_skips_image_change(env, monkeypatch):
     alt = [c for c in db.run_changes(run_id) if c["kind"] == "alt_text"]
     assert alt and all(c["status"] == "skipped" for c in alt)
     assert INDEX_IMG in fake.views[100]["arch_db"]  # page design not overwritten
+
+
+def test_missing_blog_app_is_an_instruction_not_a_failure(env):
+    fake, odoo, _ = env
+    fake.blog_app = False
+    db.queue_keyword("odoo implementation steps")
+    run_id = asyncio.run(autopilot.run("dry-run", odoo=odoo, write_article=True, max_pages=15))
+    draft = next(c for c in db.run_changes(run_id) if c["kind"] == "blog_draft")
+    assert draft["status"] == "skipped" and "Blog app isn't installed" in draft["note"]
+    assert not [c for c in db.run_changes(run_id) if c["status"] == "failed"]
+
+
+def test_robots_judged_on_live_site(env):
+    fake, odoo, site = env
+    # Rules saved in Odoo but the live robots.txt doesn't show them (seen on the real site).
+    fake.robots = "User-agent: *\nDisallow: /shop/wishlist.html"
+    run_id = asyncio.run(autopilot.run("apply", odoo=odoo, write_article=False, max_pages=15))
+    robots = next(c for c in db.run_changes(run_id) if c["kind"] == "robots")
+    assert robots["status"] == "skipped" and "Ask Odoo support" in robots["note"]
+    assert fake.robots == "User-agent: *\nDisallow: /shop/wishlist.html"   # nothing written
+
+
+def test_utility_pages_reported_once_not_per_page(env):
+    fake, odoo, site = env
+    run_id = asyncio.run(autopilot.run("dry-run", odoo=odoo, write_article=False, max_pages=15))
+    report = json.loads(db.get_audit(db.get_run(run_id)["audit_id"])["report_json"])
+    urls = {p["url"] for p in report["pages"]}
+    assert site + "shop/wishlist.html" not in urls
+    assert report["utility_pages"] == [site + "shop/wishlist.html"]
+    assert any(i["code"] == "utility_pages_open" for i in report["site_issues"])
+    assert not [c for c in db.run_changes(run_id) if c["page"] and "wishlist" in c["page"] and c["kind"] != "robots"]

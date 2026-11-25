@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup
 
@@ -56,6 +56,8 @@ class AuditReport:
     pages: list[PageReport]
     site_issues: list[Issue]
     duplicates: list[dict] = field(default_factory=list)  # pages pointing to another canonical URL
+    utility_pages: list[str] = field(default_factory=list)  # cart/login/... pages Google can reach
+    live_robots: str | None = None  # robots.txt exactly as the live site serves it
 
     @property
     def all_issues(self) -> list[Issue]:
@@ -251,9 +253,23 @@ def canonical_target(report: PageReport) -> str | None:
     return target if target != normalize_url(report.url) else None
 
 
+# Shop and account pages every Odoo site has. They should be hidden from Google, and their
+# missing titles/descriptions aren't real SEO problems, so they're reported once instead.
+UTILITY_PATHS = ("/shop/cart", "/shop/checkout", "/shop/payment", "/shop/confirmation", "/shop/wishlist",
+                 "/web/login", "/web/signup", "/web/reset_password", "/my/")
+
+
+def is_utility(url: str) -> bool:
+    path = urlparse(url).path or "/"
+    return any(path.startswith(u) for u in UTILITY_PATHS)
+
+
 def audit(result: CrawlResult) -> AuditReport:
-    pages, duplicates = [], []
+    pages, duplicates, utility = [], [], []
     for p in result.pages:
+        if is_utility(p.url):
+            utility.append(p.url)
+            continue
         report = analyze_page(p)
         target = canonical_target(report) if p.status == 200 else None
         if target:
@@ -262,6 +278,12 @@ def audit(result: CrawlResult) -> AuditReport:
         else:
             pages.append(report)
     site_issues = site_checks(result, pages)
+    if utility:
+        site_issues.append(Issue(
+            "warning", "utility_pages_open",
+            f"{len(utility)} shop/account page(s) like cart and login are open to Google: "
+            + ", ".join(urlparse(u).path for u in utility[:5]),
+        ))
     all_issues = site_issues + [i for p in pages for i in p.issues]
     return AuditReport(
         url=result.start_url,
@@ -269,4 +291,6 @@ def audit(result: CrawlResult) -> AuditReport:
         pages=pages,
         site_issues=site_issues,
         duplicates=duplicates,
+        utility_pages=utility,
+        live_robots=result.robots_txt,
     )

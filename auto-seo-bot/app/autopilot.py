@@ -35,8 +35,6 @@ from .odoo_client import Odoo, OdooError
 TITLE_ISSUES = {"missing_title", "short_title", "long_title"}
 DESC_ISSUES = {"missing_description", "short_description", "long_description"}
 # Odoo pages that should never be in Google. Only ever *added* to robots.txt.
-UTILITY_PATHS = ("/shop/cart", "/shop/checkout", "/shop/payment", "/shop/wishlist",
-                 "/web/login", "/web/signup", "/web/reset_password", "/my/")
 TITLE_LEN = (30, 65)
 DESC_LEN = (70, 165)
 
@@ -219,22 +217,30 @@ async def fix_alt_text(run: Run, report: AuditReport, odoo: Odoo) -> None:
 
 # Step 2c: robots.txt -----------------------------------------------------------------------
 async def fix_robots(run: Run, report: AuditReport, odoo: Odoo) -> None:
-    crawled_utility = sorted({
-        _path(p.url) for p in report.pages
-        if any(_path(p.url).startswith(u) for u in UTILITY_PATHS)
-    })
-    if not crawled_utility or not run.can_change():
+    """Hide utility pages (cart, login, ...) that Google can reach, judged on the LIVE robots.txt."""
+    paths = sorted({_path(u) for u in report.utility_pages})
+    if not paths or not run.can_change():
+        return
+    live = report.live_robots or ""
+    missing_live = [p for p in paths if f"Disallow: {p}" not in live]
+    if not missing_live:
         return
     current = await odoo.get_robots()
-    missing = [path for path in crawled_utility if f"Disallow: {path}" not in current]
-    if not missing:
+    to_add = [p for p in missing_live if f"Disallow: {p}" not in current]
+    target = {"model": "website", "id": odoo.website_id, "field": "robots_txt"}
+    if not to_add:
+        # Saved in Odoo but not on the live site: Odoo isn't using its robots.txt setting.
+        run.log("robots", "/robots.txt", target, None, None, status="skipped",
+                note="These rules are saved in Odoo but your live robots.txt doesn't show them "
+                     f"({', '.join(missing_live[:4])}). Ask Odoo support why the website's robots.txt setting "
+                     "isn't applied.")
         return
-    block = "\n".join(f"Disallow: {path}" for path in missing)
+    block = "\n".join(f"Disallow: {p}" for p in to_add)
     new = (current.rstrip() + "\n" if current.strip() else "User-agent: *\n") + block
     if not run.dry:
         await odoo.set_robots(new)
-    run.log("robots", "/robots.txt", {"model": "website", "id": odoo.website_id, "field": "robots_txt"},
-            current, new, note="Hides utility pages (cart, login, wishlist...) from Google.")
+    run.log("robots", "/robots.txt", target, current, new,
+            note="Hides shop/account pages (cart, login...) from Google.")
 
 
 # Step 4: article draft ---------------------------------------------------------------------
@@ -253,7 +259,16 @@ async def draft_article(run: Run, odoo: Odoo) -> None:
     if not ai.ai_enabled():
         run.log("blog_draft", None, {}, None, kw["keyword"], status="skipped", note="No AI configured (SEO_BOT_AI).")
         return
-    blog = await odoo.default_blog()
+    try:
+        blog = await odoo.default_blog()
+    except OdooError as exc:
+        if "does not exist" not in str(exc):
+            raise
+        run.log("blog_draft", None, {}, None, kw["keyword"], status="skipped",
+                note="The Blog app isn't installed in Odoo, so there's nowhere to save articles. "
+                     "Install it: Odoo > Apps > search 'Blog' > Install (check your Odoo plan first). "
+                     "Until then, use the Content tab or 'Copy article request for Claude.ai'.")
+        return
     if blog is None:
         run.log("blog_draft", None, {}, None, kw["keyword"], status="skipped",
                 note="No blog found in Odoo. Create one (Website > Configuration > Blogs).")

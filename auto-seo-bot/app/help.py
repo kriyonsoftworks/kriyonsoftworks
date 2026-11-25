@@ -163,6 +163,13 @@ HELP: dict[str, tuple[str, str, str, str]] = {
         "Update the link to the correct page or remove it.",
         "You (website editor)",
     ),
+    "utility_pages_open": (
+        "Shop and account pages (cart, login, signup, wishlist) can be visited by Google.",
+        "They have no useful content for searchers and waste Google's time on your site.",
+        "Add 'Disallow' lines for them in robots.txt (the Autopilot does this automatically when it can "
+        "edit your Odoo robots.txt).",
+        "Developer / Autopilot",
+    ),
     "robots_bad_sitemap": (
         "The robots.txt file points to your sitemap with a short address like '/sitemap.xml'.",
         "The rules for robots.txt require the full address, so Google may ignore the line and find new pages more slowly.",

@@ -27,7 +27,7 @@ TIME = {
     "img_missing_alt": "2 minutes per image", "thin_content": "1-2 hours per page",
     "missing_viewport": "30 minutes", "slow_page": "2-4 hours", "heavy_page": "2-4 hours",
     "missing_sitemap": "15 minutes", "missing_robots": "10 minutes", "missing_canonical": "30 minutes",
-    "missing_og": "30 minutes", "unchecked_links": "5 minutes", "duplicate_host": "1 hour (hosting)", "robots_bad_sitemap": "5 minutes", "odoo_subdomain": "5 minutes", "missing_schema": "1 hour", "missing_lang": "5 minutes",
+    "missing_og": "30 minutes", "unchecked_links": "5 minutes", "duplicate_host": "1 hour (hosting)", "robots_bad_sitemap": "5 minutes", "utility_pages_open": "10 minutes", "odoo_subdomain": "5 minutes", "missing_schema": "1 hour", "missing_lang": "5 minutes",
 }
 
 TITLES = {
@@ -62,6 +62,7 @@ TITLES = {
     "unchecked_links": "Check a few outside links by hand",
     "duplicate_host": "Make every other address of your site redirect to the main one",
     "robots_bad_sitemap": "Fix the sitemap address in robots.txt",
+    "utility_pages_open": "Hide cart and login pages from Google",
     "odoo_subdomain": "Check your old .odoo.com address redirects",
 }
 
