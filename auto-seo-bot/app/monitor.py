@@ -106,15 +106,26 @@ async def run_checks(client: httpx.AsyncClient | None = None) -> dict[str, tuple
         try:
             robots = await client.get(urljoin(home, "/robots.txt"))
             if robots.status_code == 200:
-                blocks_all, agent_all = False, False
-                for line in robots.text.splitlines():
-                    line = line.split("#")[0].strip().lower()
-                    if line.startswith("user-agent:"):
-                        agent_all = line.split(":", 1)[1].strip() == "*"
-                    elif agent_all and line.replace(" ", "") == "disallow:/":
+                blocks_all, agent_all, bad_sitemaps = False, False, []
+                for raw in robots.text.splitlines():
+                    line = raw.split("#")[0].strip()
+                    low = line.lower()
+                    if low.startswith("user-agent:"):
+                        agent_all = low.split(":", 1)[1].strip() == "*"
+                    elif agent_all and low.replace(" ", "") == "disallow:/":
                         blocks_all = True
-                results["robots"] = (not blocks_all, "robots.txt blocks the WHOLE site from Google (Disallow: /)!"
-                                     if blocks_all else "robots.txt is fine.")
+                    elif low.startswith("sitemap:"):
+                        target = line.split(":", 1)[1].strip()
+                        if not target.lower().startswith(("http://", "https://")):
+                            bad_sitemaps.append(target)
+                if blocks_all:
+                    results["robots"] = (False, "robots.txt blocks the WHOLE site from Google (Disallow: /)!")
+                elif bad_sitemaps:
+                    results["robots"] = (False, f"robots.txt has an incomplete Sitemap address ({bad_sitemaps[0]}). "
+                                                "It must be the full address, e.g. "
+                                                f"{urljoin(home, '/sitemap.xml')}")
+                else:
+                    results["robots"] = (True, "robots.txt is fine.")
         except httpx.HTTPError:
             pass
     finally:

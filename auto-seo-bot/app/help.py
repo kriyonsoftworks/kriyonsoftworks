@@ -163,6 +163,13 @@ HELP: dict[str, tuple[str, str, str, str]] = {
         "Update the link to the correct page or remove it.",
         "You (website editor)",
     ),
+    "robots_bad_sitemap": (
+        "The robots.txt file points to your sitemap with a short address like '/sitemap.xml'.",
+        "The rules for robots.txt require the full address, so Google may ignore the line and find new pages more slowly.",
+        "In Odoo: Website > Configuration > Settings > Robots.txt > Edit, and change the line to: "
+        "Sitemap: https://www.yoursite.com/sitemap.xml",
+        "You (website editor)",
+    ),
     "duplicate_host": (
         "Your website opens at more than one address (for example with and without 'www', or http and https).",
         "Google sees the same pages twice, splits your ranking between them, and may show the wrong address.",

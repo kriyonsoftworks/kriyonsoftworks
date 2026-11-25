@@ -198,6 +198,12 @@ def site_checks(result: CrawlResult, pages: list[PageReport]) -> list[Issue]:
             "address redirects to your own domain (check Google Search Console > URL inspection > "
             "'Google-selected canonical').",
         ))
+    for line in (result.robots_txt or "").splitlines():
+        if line.lower().startswith("sitemap:"):
+            target = line.split(":", 1)[1].strip()
+            if not target.lower().startswith(("http://", "https://")):
+                issues.append(Issue("warning", "robots_bad_sitemap",
+                                    f"robots.txt Sitemap line isn't a full address ({target}); Google may ignore it"))
     if not result.sitemap_found:
         issues.append(Issue("warning", "missing_sitemap", "No sitemap.xml found"))
 

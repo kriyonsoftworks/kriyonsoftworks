@@ -80,6 +80,7 @@ def test_site_unreachable(env):
     (lambda s: s.headers.update({"X-Robots-Tag": "noindex"}), "indexable"),
     (lambda s: setattr(s, "robots", "User-agent: *\nDisallow: /\n"), "robots"),
     (lambda s: setattr(s, "home", "<html><head></head><body>x</body></html>"), "homepage_seo"),
+    (lambda s: setattr(s, "robots", "\n\nUser-agent: *\nSitemap: /sitemap.xml\n"), "robots"),  # seen on the live site
 ])
 def test_detects_seo_disasters(env, change, check):
     site, run, sent = env
