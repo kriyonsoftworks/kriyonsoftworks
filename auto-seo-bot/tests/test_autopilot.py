@@ -67,6 +67,14 @@ class FakeOdoo:
             self.posts[pid] = kw["vals_list"][0]
             self.writes.append(("post", pid, kw["vals_list"][0], kw.get("context", {})))
             return [pid]
+        if (model, method) == ("blog.post", "search_read"):
+            pid = kw["domain"][0][2]
+            return [{"id": pid, "name": self.posts[pid]["name"], "is_published": self.posts[pid]["is_published"]}] \
+                if pid in self.posts else []
+        if (model, method) == ("blog.post", "write"):
+            self.posts[kw["ids"][0]].update(kw["vals"])
+            self.writes.append(("post_write", kw["ids"][0], kw["vals"], {}))
+            return True
         if (model, method) == ("blog.post", "read"):
             return [{"id": kw["ids"][0], "is_published": self.posts[kw["ids"][0]]["is_published"]}]
         if (model, method) == ("blog.post", "unlink"):
@@ -81,6 +89,8 @@ def env(tmp_path, monkeypatch, site_url):  # noqa: F811
     monkeypatch.setenv("SEO_BOT_SITE", site_url)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     monkeypatch.delenv("SMTP_HOST", raising=False)
+    monkeypatch.delenv("GSC_SERVICE_ACCOUNT_JSON", raising=False)
+    monkeypatch.delenv("AUTOPILOT_PUBLISH_AFTER_DAYS", raising=False)
     db.init()
 
     async def fake_meta(report, max_pages=10):
@@ -112,7 +122,7 @@ def kinds(run_id, status):
 def test_dry_run_changes_nothing(env):
     fake, odoo, _ = env
     db.queue_keyword("odoo implementation steps")
-    run_id = asyncio.run(autopilot.run("dry-run", odoo=odoo, max_pages=15))
+    run_id = asyncio.run(autopilot.run("dry-run", odoo=odoo, write_article=True, max_pages=15))
     assert fake.writes == []
     assert "blog_draft" in kinds(run_id, "planned") and "meta_description" in kinds(run_id, "planned")
     assert db.next_keyword()["keyword"] == "odoo implementation steps"  # not used up by a preview
@@ -122,7 +132,7 @@ def test_dry_run_changes_nothing(env):
 def test_apply_fixes_and_undo(env):
     fake, odoo, site = env
     db.queue_keyword("odoo implementation steps")
-    run_id = asyncio.run(autopilot.run("apply", odoo=odoo, max_pages=15))
+    run_id = asyncio.run(autopilot.run("apply", odoo=odoo, write_article=True, max_pages=15))
     applied = kinds(run_id, "applied")
     assert {"robots", "meta_title", "meta_description", "alt_text", "blog_draft"} <= set(applied)
 
@@ -171,7 +181,7 @@ def test_budget_limits_changes(env, monkeypatch):
 def test_published_article_is_not_deleted_by_undo(env):
     fake, odoo, _ = env
     db.queue_keyword("odoo for manufacturing")
-    run_id = asyncio.run(autopilot.run("apply", odoo=odoo, max_pages=15))
+    run_id = asyncio.run(autopilot.run("apply", odoo=odoo, write_article=True, max_pages=15))
     draft = next(c for c in db.run_changes(run_id) if c["kind"] == "blog_draft")
     fake.posts[json.loads(draft["target"])["id"]]["is_published"] = True  # a person published it
     assert "already published" in asyncio.run(autopilot.undo(draft["id"], odoo=odoo))

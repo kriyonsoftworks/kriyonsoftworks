@@ -351,8 +351,9 @@ async def autopilot_run_page(request: Request, run_id: int):
     run = db.get_run(run_id)
     if run is None:
         raise HTTPException(404, "Run not found")
+    insights = json.loads(run["insights"]) if run["insights"] else {}
     return render(request, "autopilot_run.html", run=run, changes=db.run_changes(run_id),
-                  labels=notify.KIND_LABEL)
+                  labels=notify.KIND_LABEL, manager=notify.manager_section(insights))
 
 
 @app.post("/autopilot/change/{change_id}/undo")

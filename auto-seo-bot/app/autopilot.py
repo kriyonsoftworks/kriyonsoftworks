@@ -20,12 +20,14 @@ import html
 import json
 import os
 import re
+from datetime import date, timedelta
 from urllib.parse import urljoin, urlparse
 
 import httpx
 import markdown as md
 
-from . import ai, db, notify, server_health
+from . import ai, db, notify, seo_manager, server_health
+from .search_console import GSCError
 from .auditor import AuditReport, audit
 from .crawler import USER_AGENT, crawl
 from .odoo_client import Odoo, OdooError
@@ -39,6 +41,16 @@ TITLE_LEN = (30, 65)
 DESC_LEN = (70, 165)
 
 IMG_TAG = re.compile(r"<img\b[^>]*>", re.I)
+
+
+def article_today() -> bool:
+    """Articles are written on AUTOPILOT_ARTICLE_DAYS (default Mon,Thu); other days only fix."""
+    days = [d.strip()[:3].lower() for d in os.getenv("AUTOPILOT_ARTICLE_DAYS", "Mon,Thu").split(",") if d.strip()]
+    return date.today().strftime("%a").lower() in days
+
+
+def report_today() -> bool:
+    return date.today().strftime("%a").lower() == os.getenv("AUTOPILOT_REPORT_DAY", "Mon")[:3].lower()
 
 
 def max_changes() -> int:
@@ -256,8 +268,12 @@ async def draft_article(run: Run, odoo: Odoo) -> None:
         )
         target["id"] = post_id
         db.mark_keyword(kw["id"], "drafted")
+    days = seo_manager.publish_after_days()
+    when = (f"It will be PUBLISHED AUTOMATICALLY on {date.today() + timedelta(days=days)} unless you delete it "
+            "in Odoo (Website > Blog). You can also edit it before then." if days > 0 else
+            "Review and publish it in Odoo > Website > Blog.")
     run.log("blog_draft", None, target, None, article["title"],
-            note=f"Keyword: {kw['keyword']}. Saved UNPUBLISHED. Review and publish it in Odoo > Website > Blog.")
+            note=f"Keyword: {kw['keyword']}. Saved as a DRAFT. {when}")
 
 
 # Step 3: live check ------------------------------------------------------------------------
@@ -275,15 +291,18 @@ async def verify_live(run: Run) -> None:
                 except httpx.HTTPError:
                     cache[url] = ""
             if text in cache[url] or html.escape(text, quote=True) in cache[url]:
-                db.set_change_status(change_id, "applied", "Confirmed on the live site.")
+                check = "Confirmed on the live site."
             else:
-                db.set_change_status(change_id, "applied", "Saved in Odoo, but not visible on the live site yet "
-                                                             "(cache or language). Check it in a day.")
+                check = "Saved in Odoo, but not visible on the live site yet (cache or language). Check it in a day."
+            reason = db.get_change(change_id)["note"] or ""
+            db.set_change_status(change_id, "applied", f"{reason} {check}".strip())  # keep the reason
 
 
 # Run ---------------------------------------------------------------------------------------
-async def run(mode: str = "apply", write_article: bool = True, odoo: Odoo | None = None,
+async def run(mode: str = "apply", write_article: bool | None = None, odoo: Odoo | None = None,
               max_pages: int | None = None) -> int:
+    if write_article is None:
+        write_article = article_today()
     if mode not in ("apply", "dry-run"):
         raise ValueError("mode must be 'apply' or 'dry-run'")
     r = Run(mode)
@@ -293,6 +312,7 @@ async def run(mode: str = "apply", write_article: bool = True, odoo: Odoo | None
         notify.send_report(r.id)
         return r.id
     audit_id = score = None
+    insights: dict = {}
     try:
         result = await crawl(site_url(), max_pages=max_pages or int(os.getenv("SEO_BOT_MAX_PAGES", "40")))
         report = audit(result)
@@ -312,6 +332,10 @@ async def run(mode: str = "apply", write_article: bool = True, odoo: Odoo | None
                     await step(r, report, odoo)
                 except (OdooError, ai.AIError) as exc:
                     r.log(step.__name__.replace("fix_", ""), None, {}, None, None, status="failed", note=str(exc))
+            try:
+                insights = await seo_manager.run_manager(r, report, odoo)
+            except (OdooError, ai.AIError, GSCError) as exc:
+                insights = {"task": seo_manager.task_of_the_week(), "gsc": f"Google data not available: {exc}"}
             if write_article:
                 try:
                     await draft_article(r, odoo)
@@ -331,8 +355,10 @@ async def run(mode: str = "apply", write_article: bool = True, odoo: Odoo | None
     summary = (f"Score {score}/100. "
                + ("Would change" if r.dry else "Changed") + f" {counts['applied'] + counts['planned']} item(s), "
                f"skipped {counts['skipped']}, failed {counts['failed']}." + (" " + " ".join(r.lines) if r.lines else ""))
-    db.finish_run(r.id, status, summary, audit_id, score)
-    notify.send_report(r.id)
+    db.finish_run(r.id, status, summary, audit_id, score, insights)
+    # Daily runs only email when something happened; the weekly report day always emails.
+    if changes or report_today() or r.dry:
+        notify.send_report(r.id)
     return r.id
 
 
@@ -358,6 +384,8 @@ async def undo(change_id: int, odoo: Odoo | None = None) -> str:
             if arch.count(change["new_value"]) != 1:
                 return "Can't undo automatically: that image was changed again since. Edit it in Odoo."
             await odoo.write_view_arch(target["id"], arch.replace(change["new_value"], change["old_value"]))
+        elif kind == "blog_publish":
+            await odoo.call("blog.post", "write", ids=[target["id"]], vals={"is_published": False})
         elif kind == "blog_draft":
             post = await odoo.call("blog.post", "read", ids=[target["id"]], fields=["is_published"])
             if post and post[0]["is_published"]:

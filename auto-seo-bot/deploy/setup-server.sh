@@ -115,10 +115,10 @@ EOF
 
 sudo tee /etc/systemd/system/seo-autopilot.timer >/dev/null <<EOF
 [Unit]
-Description=Run the SEO autopilot weekly
+Description=Run the SEO autopilot daily
 
 [Timer]
-OnCalendar=Mon 07:00
+OnCalendar=*-*-* 07:00
 Persistent=true
 
 [Install]
@@ -218,5 +218,5 @@ echo "  2. Fill in ODOO_API_KEY (and SMTP settings) in .env:  nano $APP_DIR/.env
 echo "  3. Apply settings:  sudo systemctl restart seo-bot-web"
 echo "  4. Preview run:     cd $APP_DIR && set -a && . ./.env && set +a && .venv/bin/python -m app.cli autopilot --dry-run"
 echo "  Schedules:          systemctl list-timers 'seo-*'"
-echo "  (Autopilot fixes: Mondays 07:00. Website watch: hourly. Server disk/CPU/memory: every 10 min.)"
+echo "  (Autopilot: daily 07:00, articles Mon+Thu, report Mondays. Website watch: hourly. Server disk/CPU/memory: every 10 min.)"
 echo "============================================================"

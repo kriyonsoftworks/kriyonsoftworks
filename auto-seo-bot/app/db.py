@@ -104,6 +104,9 @@ def init() -> None:
         cols = {r["name"] for r in c.execute("PRAGMA table_info(audits)")}
         if "plan_json" not in cols:  # upgrade databases created by older versions
             c.execute("ALTER TABLE audits ADD COLUMN plan_json TEXT")
+        run_cols = {r["name"] for r in c.execute("PRAGMA table_info(autopilot_runs)")}
+        if "insights" not in run_cols:
+            c.execute("ALTER TABLE autopilot_runs ADD COLUMN insights TEXT")
 
 
 # Audits
@@ -204,11 +207,13 @@ def start_run(mode: str) -> int:
         ).lastrowid
 
 
-def finish_run(run_id: int, status: str, summary: str, audit_id: int | None = None, score: int | None = None) -> None:
+def finish_run(run_id: int, status: str, summary: str, audit_id: int | None = None, score: int | None = None,
+               insights: dict | None = None) -> None:
     with connect() as c:
         c.execute(
-            "UPDATE autopilot_runs SET status = ?, summary = ?, audit_id = ?, score = ?, finished_at = ? WHERE id = ?",
-            (status, summary, audit_id, score, now(), run_id),
+            "UPDATE autopilot_runs SET status = ?, summary = ?, audit_id = ?, score = ?, finished_at = ?,"
+            " insights = ? WHERE id = ?",
+            (status, summary, audit_id, score, now(), json.dumps(insights) if insights else None, run_id),
         )
 
 

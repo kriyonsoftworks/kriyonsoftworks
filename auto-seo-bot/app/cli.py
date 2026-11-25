@@ -40,7 +40,7 @@ async def _check_ranks() -> int:
     return 1 if errors else 0
 
 
-async def _autopilot(dry_run: bool, article: bool) -> int:
+async def _autopilot(dry_run: bool, article: bool | None) -> int:
     from . import autopilot, notify
     run_id = await autopilot.run(mode="dry-run" if dry_run else "apply", write_article=article)
     print(notify.build_report(run_id)[1])
@@ -67,6 +67,7 @@ def main() -> None:
     ap = sub.add_parser("autopilot", help="Audit the site and apply safe fixes in Odoo (see README)")
     ap.add_argument("--dry-run", action="store_true", help="Show what would change, change nothing")
     ap.add_argument("--no-article", action="store_true", help="Don't write an article draft")
+    ap.add_argument("--article", action="store_true", help="Write an article today even if it's not an article day")
     mon = sub.add_parser("monitor", help="Website + server watch: check and email on problems (no AI, no changes)")
     mon.add_argument("--server-only", action="store_true", help="Only check disk, CPU and memory")
     kq = sub.add_parser("queue-keyword", help="Add article keywords for the autopilot")
@@ -77,7 +78,8 @@ def main() -> None:
     if args.cmd == "audit":
         sys.exit(asyncio.run(_audit(args.url, args.pages, args.json)))
     if args.cmd == "autopilot":
-        sys.exit(asyncio.run(_autopilot(args.dry_run, not args.no_article)))
+        article = True if args.article else (False if args.no_article else None)
+        sys.exit(asyncio.run(_autopilot(args.dry_run, article)))
     if args.cmd == "monitor":
         sys.exit(asyncio.run(_monitor(args.server_only)))
     if args.cmd == "queue-keyword":

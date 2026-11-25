@@ -99,13 +99,47 @@ du -sh ~/* ~/auto-seo-bot/* | sort -h     # see what's big
 
 If it fills up again, make the boot volume bigger in Oracle (Always Free includes 200 GB in total).
 
+### 🧑‍💼 SEO manager mode (Google Search Console)
+
+With Search Console connected, every daily run also works like an SEO expert:
+
+- **Titles people don't click:** pages Google shows on page 1 with far fewer clicks than normal for their position get a
+  new title and description, written for the searches people actually use (max `AUTOPILOT_GSC_REWRITES`=2 pages per
+  run, each page at most once every 30 days; undoable).
+- **New article topics** from searches where the site is barely visible are added to the keyword queue automatically.
+- **Articles** are written on `AUTOPILOT_ARTICLE_DAYS` (default `Mon,Thu`) as drafts and **published automatically
+  after `AUTOPILOT_PUBLISH_AFTER_DAYS`=3 days** unless you delete the draft in Odoo (= reject). You can edit it
+  before then. Set it to `0` to always publish by hand.
+- **Weekly report** (on `AUTOPILOT_REPORT_DAY`, default Monday): Google clicks, impressions and position vs the week
+  before, searches close to page 1, and **one 10-minute task for you** (Google Business Profile, directories,
+  reviews, LinkedIn...). Other days only email when something changed.
+
+**Connect Google Search Console (free, about 10 minutes):**
+
+1. Open https://console.cloud.google.com → create a project (e.g. `seo-bot`). No billing account is needed.
+2. **APIs & Services → Library →** search **"Google Search Console API" → Enable**.
+3. **IAM & Admin → Service Accounts → Create service account** (name `seo-bot`) → Done.
+4. Open it → **Keys → Add key → Create new key → JSON**. A `.json` file downloads. Keep it secret.
+5. Copy the service account's **email** (like `seo-bot@your-project.iam.gserviceaccount.com`).
+6. In **Search Console → Settings → Users and permissions → Add user**: paste that email, permission **Restricted**
+   (read-only).
+7. Put the key on the server and point the bot to it:
+
+```bash
+scp ~/Downloads/your-key.json ubuntu@SERVER_IP:~/auto-seo-bot/gsc-key.json
+ssh ubuntu@SERVER_IP "chmod 600 ~/auto-seo-bot/gsc-key.json"
+```
+
+and in `.env`: `GSC_SERVICE_ACCOUNT_JSON=/home/ubuntu/auto-seo-bot/gsc-key.json` and
+`GSC_SITE_URL=https://www.kriyonsoftworks.com/` (exactly as the property is named in Search Console).
+
 ### Run it every week automatically
 
 **Option A: cron (any Linux machine that's on at that time).** Run `crontab -e` and add:
 
 ```
-# Every Monday 07:00
-0 7 * * 1  cd $HOME/auto-seo-bot && set -a && . ./.env && set +a && .venv/bin/python -m app.cli autopilot >> autopilot.log 2>&1
+# Every day 07:00
+0 7 * * *  cd $HOME/auto-seo-bot && set -a && . ./.env && set +a && .venv/bin/python -m app.cli autopilot >> autopilot.log 2>&1
 ```
 
 **Option B: systemd timer (recommended on a server).** Create `/etc/systemd/system/seo-autopilot.service`:

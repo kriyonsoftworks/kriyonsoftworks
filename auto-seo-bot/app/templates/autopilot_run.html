@@ -7,6 +7,12 @@
   <p class="muted">{{ run.started_at }} · {{ run.status }}{% if run.audit_id %} · <a href="/audit/{{ run.audit_id }}">full audit</a>{% endif %}</p>
   <p class="lead">{{ run.summary }}</p>
 </section>
+{% if manager %}
+<section class="card">
+  <h2>🧑‍💼 Your SEO manager</h2>
+  <pre class="small" style="white-space:pre-wrap;font-family:inherit">{{ manager[2:] | join('\n') }}</pre>
+</section>
+{% endif %}
 <section class="card">
   <h2>Changes</h2>
   <div class="scroll">

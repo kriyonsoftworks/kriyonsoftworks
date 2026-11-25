@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import smtplib
@@ -22,7 +23,8 @@ log = logging.getLogger(__name__)
 STATUS_ICON = {"applied": "✅", "planned": "📝", "skipped": "⏭️", "failed": "❌", "undone": "↩️"}
 KIND_LABEL = {
     "meta_title": "Page title", "meta_description": "Google description", "alt_text": "Image description",
-    "robots": "robots.txt", "blog_draft": "Article draft", "meta": "Titles/descriptions",
+    "robots": "robots.txt", "blog_draft": "Article draft", "blog_publish": "Article published",
+    "meta": "Titles/descriptions",
     "alt": "Image descriptions", "robots_txt": "robots.txt",
 }
 
@@ -46,10 +48,41 @@ def build_report(run_id: int) -> tuple[str, str]:
             lines.append(f"     {c['note']}")
     if not changes:
         lines.append("Nothing needed fixing this time.")
+    lines += manager_section(json.loads(run["insights"]) if run["insights"] else {})
     base = os.getenv("BOT_PUBLIC_URL")
     if base:
         lines += ["", f"Review or undo changes: {base.rstrip('/')}/autopilot/run/{run_id}"]
     return subject, "\n".join(lines)
+
+
+def manager_section(ins: dict) -> list[str]:
+    """Plain-language part of the report: how Google sees the site, and the owner's task."""
+    if not ins:
+        return []
+    out = ["", "── Your SEO manager ──"]
+    g = ins.get("google")
+    if g:
+        now, before = g["now"], g["before"]
+        def trend(a, b, lower_is_better=False):
+            if a is None or b is None or a == b:
+                return ""
+            better = (a < b) if lower_is_better else (a > b)
+            return " ▲ better" if better else " ▼ worse"
+        out.append(f"Google, last {g['days']} days: {now['clicks']} clicks (before: {before['clicks']})"
+                   f"{trend(now['clicks'], before['clicks'])}, shown {now['impressions']} times"
+                   f"{trend(now['impressions'], before['impressions'])}, average position "
+                   f"{now['position'] or '-'}{trend(now['position'], before['position'], True)}.")
+    elif ins.get("gsc"):
+        out.append(ins["gsc"])
+    if ins.get("near_page_one"):
+        out.append("Close to Google page 1 (I'm working on these):")
+        for n in ins["near_page_one"]:
+            out.append(f"  • '{n['search']}' → {n['page']} (position {n['position']})")
+    if ins.get("new_topics"):
+        out.append("New article topics found in your Google data: " + ", ".join(ins["new_topics"]))
+    if ins.get("task"):
+        out += ["", "✅ YOUR TASK THIS WEEK (about 10 minutes):", "   " + ins["task"]]
+    return out
 
 
 def send_email(subject: str, body: str) -> bool:
