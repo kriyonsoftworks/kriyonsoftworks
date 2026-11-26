@@ -114,6 +114,10 @@ async def fix_meta(run: Run, report: AuditReport, odoo: Odoo) -> None:
         return
     editable = []
     for p in pages:
+        if seo_manager._recently_changed(p.url, days=7):
+            # Changed by the bot within a week: give the live site (and its cache) time to update
+            # instead of rewriting the same page every day.
+            continue
         record = await odoo.find_page(_path(p.url))
         if record is None:
             run.log("meta", p.url, {}, None, None, status="skipped",
@@ -378,8 +382,10 @@ async def run(mode: str = "apply", write_article: bool | None = None, odoo: Odoo
                + ("Would change" if r.dry else "Changed") + f" {counts['applied'] + counts['planned']} item(s), "
                f"skipped {counts['skipped']}, failed {counts['failed']}." + (" " + " ".join(r.lines) if r.lines else ""))
     db.finish_run(r.id, status, summary, audit_id, score, insights)
-    # Daily runs only email when something happened; the weekly report day always emails.
-    if changes or report_today() or r.dry:
+    # Daily runs only email when something was changed or failed; skipped notes (the same every day)
+    # wait for the weekly report day. Previews always email.
+    happened = any(c["status"] in ("applied", "failed") for c in changes)
+    if happened or report_today() or r.dry:
         notify.send_report(r.id)
     return r.id
 

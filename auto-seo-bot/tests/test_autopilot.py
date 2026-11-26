@@ -253,3 +253,19 @@ def test_utility_pages_reported_once_not_per_page(env):
     assert report["utility_pages"] == [site + "shop/wishlist.html"]
     assert any(i["code"] == "utility_pages_open" for i in report["site_issues"])
     assert not [c for c in db.run_changes(run_id) if c["page"] and "wishlist" in c["page"] and c["kind"] != "robots"]
+
+
+def test_daily_email_only_when_something_happened(env, monkeypatch):
+    from app import notify
+    fake, odoo, _ = env
+    sent = []
+    monkeypatch.setattr(notify, "send_report", lambda run_id: sent.append(run_id) or True)
+    monkeypatch.setattr(autopilot, "report_today", lambda: False)
+    first = asyncio.run(autopilot.run("apply", odoo=odoo, write_article=False, max_pages=15))
+    assert sent == [first]                   # it fixed things: email
+    sent.clear()
+    asyncio.run(autopilot.run("apply", odoo=odoo, write_article=False, max_pages=15))
+    assert sent == []                        # nothing new, only skipped notes: no email
+    monkeypatch.setattr(autopilot, "report_today", lambda: True)
+    weekly = asyncio.run(autopilot.run("apply", odoo=odoo, write_article=False, max_pages=15))
+    assert sent == [weekly]                  # weekly report day: always email
