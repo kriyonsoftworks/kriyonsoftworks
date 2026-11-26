@@ -195,7 +195,7 @@ Use a **private** repository: about 2,000 free minutes/month; this setup uses ro
 `SMTP_PASSWORD`, `GSC_SERVICE_ACCOUNT_JSON` (paste the whole JSON key file).
 
 **Variables** (same page → *Variables*): `SEO_BOT_SITE`, `ODOO_URL` (both `https://www.kriyonsoftworks.com`),
-`SMTP_USER`, `REPORT_TO`, `GSC_SITE_URL` (`https://www.kriyonsoftworks.com/`). Optional: `SEO_MONITOR_URLS`,
+`SMTP_USER`, `REPORT_TO`, `GSC_SITE_URL` (`https://www.kriyonsoftworks.com/`). Optional: `SEO_BOT_CLAUDE_MODEL` (e.g. `sonnet` or `haiku` to use less of your Claude plan), `SEO_MONITOR_URLS`,
 `AUTOPILOT_ARTICLE_DAYS`, `AUTOPILOT_PUBLISH_AFTER_DAYS`, `AUTOPILOT_REPORT_DAY`, `AUTOPILOT_MAX_CHANGES`.
 
 To change a schedule, edit the `cron:` line in `.github/workflows/*.yml` (times are UTC; India = UTC+5:30).

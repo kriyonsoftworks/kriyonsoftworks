@@ -18,6 +18,7 @@ jobs:
     env:
       SEO_BOT_DB: data/seo_bot.db
       SEO_BOT_AI: claude-code
+      SEO_BOT_CLAUDE_MODEL: ${{ vars.SEO_BOT_CLAUDE_MODEL }}
       SEO_BOT_SITE: ${{ vars.SEO_BOT_SITE }}
       ODOO_URL: ${{ vars.ODOO_URL }}
       ODOO_WEBSITE_ID: ${{ vars.ODOO_WEBSITE_ID || '1' }}
