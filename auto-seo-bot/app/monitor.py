@@ -35,6 +35,7 @@ LABELS = {
     "site_up": "Website is online",
     "indexable": "Homepage can appear in Google",
     "robots": "robots.txt allows Google",
+    "robots_sitemap": "robots.txt sitemap address",
     "homepage_seo": "Homepage has title and description",
     "https_cert": "HTTPS certificate is valid",
     "server_disk": "Server disk space",
@@ -118,14 +119,12 @@ async def run_checks(client: httpx.AsyncClient | None = None) -> dict[str, tuple
                         target = line.split(":", 1)[1].strip()
                         if not target.lower().startswith(("http://", "https://")):
                             bad_sitemaps.append(target)
-                if blocks_all:
-                    results["robots"] = (False, "robots.txt blocks the WHOLE site from Google (Disallow: /)!")
-                elif bad_sitemaps:
-                    results["robots"] = (False, f"robots.txt has an incomplete Sitemap address ({bad_sitemaps[0]}). "
-                                                "It must be the full address, e.g. "
-                                                f"{urljoin(home, '/sitemap.xml')}")
-                else:
-                    results["robots"] = (True, "robots.txt is fine.")
+                results["robots"] = (not blocks_all, "robots.txt blocks the WHOLE site from Google (Disallow: /)!"
+                                     if blocks_all else "robots.txt doesn't block the site.")
+                results["robots_sitemap"] = (
+                    not bad_sitemaps,
+                    f"robots.txt has an incomplete Sitemap address ({bad_sitemaps[0]}). It must be the full address, "
+                    f"e.g. {urljoin(home, '/sitemap.xml')}" if bad_sitemaps else "Sitemap address in robots.txt is fine.")
         except httpx.HTTPError:
             pass
     finally:
@@ -145,6 +144,12 @@ async def run_checks(client: httpx.AsyncClient | None = None) -> dict[str, tuple
     return results
 
 
+def known_issues() -> set[str]:
+    """Checks the owner already knows about (e.g. waiting for Odoo support): no reminders, but
+    you're still told when they're fixed. SEO_MONITOR_KNOWN_ISSUES=robots_sitemap,https_cert"""
+    return {n.strip() for n in os.getenv("SEO_MONITOR_KNOWN_ISSUES", "").split(",") if n.strip()}
+
+
 def _hours_since(stamp: str | None) -> float:
     if not stamp:
         return 1e9
@@ -160,12 +165,15 @@ async def run(client: httpx.AsyncClient | None = None, website: bool = True, ser
     if server:
         results.update(server_health.checks())
     previous = db.monitor_state()
+    known = known_issues()
     new_problems, fixed, reminders = [], [], []
     for name, (ok, detail) in results.items():
         before = previous.get(name)
         changed = before is None or bool(before["ok"]) != ok
         alert = False
-        if not ok and (changed or _hours_since(before["alerted_at"]) >= REMINDER_HOURS):
+        if not ok and name in known:
+            detail = "(known issue, no reminders) " + detail
+        elif not ok and (changed or _hours_since(before["alerted_at"]) >= REMINDER_HOURS):
             (new_problems if changed else reminders).append((name, detail))
             alert = True
         elif ok and before is not None and not before["ok"]:

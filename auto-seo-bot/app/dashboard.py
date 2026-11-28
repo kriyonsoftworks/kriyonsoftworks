@@ -35,7 +35,8 @@ def render(actions_url: str | None = None) -> str:
         for name, c in checks.items():
             if name.startswith("server_"):
                 continue  # GitHub's machines are temporary; server checks don't apply
-            out.append(f"| {'✅' if c['ok'] else '🚨'} | {monitor.LABELS.get(name, name)} | {_cell(c['detail'])} "
+            icon = "✅" if c["ok"] else ("🟡" if (c["detail"] or "").startswith("(known issue") else "🚨")
+            out.append(f"| {icon} | {monitor.LABELS.get(name, name)} | {_cell(c['detail'])} "
                        f"| {c['checked_at']} |")
         out.append("")
 

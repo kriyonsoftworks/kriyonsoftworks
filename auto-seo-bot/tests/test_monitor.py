@@ -47,7 +47,7 @@ def test_healthy_site_sends_no_email(env):
     site, run, sent = env
     summary = run()
     assert all(ok for ok, _ in summary["results"].values())
-    assert set(summary["results"]) == {"site_up", "indexable", "robots", "homepage_seo", "https_cert"}
+    assert set(summary["results"]) == {"site_up", "indexable", "robots", "robots_sitemap", "homepage_seo", "https_cert"}
     assert sent == []
 
 
@@ -80,7 +80,7 @@ def test_site_unreachable(env):
     (lambda s: s.headers.update({"X-Robots-Tag": "noindex"}), "indexable"),
     (lambda s: setattr(s, "robots", "User-agent: *\nDisallow: /\n"), "robots"),
     (lambda s: setattr(s, "home", "<html><head></head><body>x</body></html>"), "homepage_seo"),
-    (lambda s: setattr(s, "robots", "\n\nUser-agent: *\nSitemap: /sitemap.xml\n"), "robots"),  # seen on the live site
+    (lambda s: setattr(s, "robots", "\n\nUser-agent: *\nSitemap: /sitemap.xml\n"), "robots_sitemap"),  # live site
 ])
 def test_detects_seo_disasters(env, change, check):
     site, run, sent = env
@@ -111,3 +111,29 @@ def test_dashboard_check_now(env, monkeypatch):
     with TestClient(app) as c:
         page = c.get("/autopilot").text
         assert "Website &amp; server watch" in page and "Disk:" in page and "Website is online" in page and "All pages load normally." in page
+
+
+def test_known_issue_gets_no_reminders_but_fix_is_reported(env, monkeypatch):
+    site, run, sent = env
+    monkeypatch.setenv("SEO_MONITOR_KNOWN_ISSUES", "robots_sitemap")
+    site.robots = "User-agent: *\nSitemap: /sitemap.xml\n"
+    summary = run()
+    assert summary["results"]["robots_sitemap"][0] is False
+    assert summary["results"]["robots"][0] is True          # the important check is separate
+    assert sent == []                                       # known issue: no email
+    with db.connect() as c:
+        c.execute("UPDATE monitor_checks SET alerted_at = '2000-01-01 00:00 UTC'")
+    run()
+    assert sent == []                                       # ...and no 24-hour reminder
+    assert "known issue" in db.monitor_state()["robots_sitemap"]["detail"]
+    site.robots = "User-agent: *\nSitemap: https://www.example.com/sitemap.xml\n"
+    run()
+    assert len(sent) == 1 and sent[0][0].startswith("✅")  # Odoo fixed it: you're told
+
+
+def test_known_issue_never_hides_blocking_the_whole_site(env, monkeypatch):
+    site, run, sent = env
+    monkeypatch.setenv("SEO_MONITOR_KNOWN_ISSUES", "robots_sitemap")
+    site.robots = "User-agent: *\nDisallow: /\nSitemap: /sitemap.xml\n"
+    run()
+    assert len(sent) == 1 and "robots.txt allows Google" in sent[0][0]
