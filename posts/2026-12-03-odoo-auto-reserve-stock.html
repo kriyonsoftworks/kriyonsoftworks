@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>auto-reserve stock</title>
+<style>
+html,body{margin:0;padding:0;background:#0A1430} *{-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.grad{background:linear-gradient(90deg,#22E3F0,#3B82F6 55%,#A855F7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.radio{display:flex;align-items:center;gap:18px;font-size:27px;color:#94A3B8;padding:14px 0}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid #475569;flex:none}
+.on{color:#F8FAFC;font-weight:600}
+.on .dot{border:2px solid #5CC8F7;background:radial-gradient(circle,#5CC8F7 0 45%,transparent 50%)}
+</style>
+</head><body><div style="width:1080px;height:1350px;padding:96px;background:linear-gradient(160deg,#0A1430 0%,#13295C 100%);color:#F8FAFC;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:60px;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:16px"><img src="../brand/ks-mark.png" alt="Kriyon Softworks logo" style="height:58px;width:auto"><span style="font-family:'Poppins',sans-serif;font-size:34px;letter-spacing:-0.5px"><b style="font-weight:800">Kriyon</b> <span style="font-weight:400">Softworks</span></span></div>
+    <div style="font-size:24px;font-weight:500;color:#94A3B8;letter-spacing:2px">ODOO TIP</div>
+  </div>
+
+  <h1 style="margin:16px 0 0;font-family:'Poppins',sans-serif;font-weight:700;font-size:68px;line-height:1.08;letter-spacing:-1.5px">Hold stock the moment<br>the <span class="grad">order is confirmed.</span></h1>
+
+  <!-- hero: settings panel + overlapping delivery order -->
+  <div style="position:relative;height:470px">
+    <div style="position:absolute;left:0;top:0;width:640px;background:#172F63;border-radius:28px;padding:34px 40px;box-shadow:0 30px 60px rgba(3,8,25,.45)">
+      <div style="font-size:21px;color:#94A3B8">Inventory › Operation Types › Delivery Orders</div>
+      <div style="font-size:24px;font-weight:600;color:#CBD5E1;margin:22px 0 6px">Reservation method</div>
+      <div class="radio on"><span class="dot"></span>At confirmation</div>
+      <div class="radio"><span class="dot"></span>Manually</div>
+      <div class="radio"><span class="dot"></span>Before scheduled date</div>
+    </div>
+    <div style="position:absolute;right:0;top:170px;width:440px;background:#F8FAFC;color:#0A1430;border-radius:24px;padding:30px 34px;box-shadow:0 30px 70px rgba(3,8,25,.6)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:22px;font-weight:600;color:#475569">WH/OUT/00031</span>
+        <span style="padding:6px 18px;border-radius:999px;background:#5CC8F7;color:#0A1430;font-size:20px;font-weight:700">Ready</span>
+      </div>
+      <div style="font-size:28px;font-weight:700;margin:22px 0 14px">Steel shelf unit</div>
+      <div style="height:12px;border-radius:6px;background:#5CC8F7"></div>
+      <div style="display:flex;justify-content:space-between;font-size:22px;color:#475569;margin-top:12px"><span>Reserved</span><b style="color:#0A1430">12 / 12</b></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;gap:24px;align-items:baseline;padding:0 8px">
+      <span style="flex:none;width:190px;font-size:24px;font-weight:600;color:#94A3B8">Manually</span>
+      <span style="font-size:27px;line-height:1.4;text-wrap:balance;color:#CBD5E1">Stock stays free until someone clicks Check Availability. Another order can take it first.</span>
+    </div>
+    <div style="display:flex;gap:24px;align-items:baseline;padding:0 8px">
+      <span style="flex:none;width:190px;font-size:24px;font-weight:600;color:#5CC8F7">At confirmation</span>
+      <span style="font-size:27px;line-height:1.4;text-wrap:balance;color:#F8FAFC">Units are held for this customer as soon as the sale is confirmed.</span>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1E293B;padding-top:36px">
+    <div style="display:flex;align-items:center;gap:14px;font-size:26px;font-weight:500;color:#CBD5E1">
+      Save this for your next stock setup
+    </div>
+    <div style="font-size:26px;font-weight:600;color:#5CC8F7">@kriyon.softworks</div>
+  </div>
+</div>
+</body></html>

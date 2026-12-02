@@ -6,7 +6,7 @@ The designer agent takes the FIRST unchecked topic, designs it, and ticks it
 Pillars: Odoo tips · Before/after automation · Educational carousels ·
 Industry use cases · Services & trust.
 
-- [ ] Odoo tip: Auto-reserve stock the moment a sales order is confirmed (compare: manual check vs automatic reservation)
+- [x] (2026-12-03) Odoo tip: Auto-reserve stock the moment a sales order is confirmed (compare: manual check vs automatic reservation)
 - [ ] 5 signs your business has outgrown spreadsheets (numbered list)
 - [ ] Before/after: Website enquiry → CRM lead → WhatsApp follow-up, automatically (flow)
 - [ ] Odoo for manufacturing: BoM, work orders and stock in one place (cards)
