@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>outgrown spreadsheets</title>
+<style>
+html,body{margin:0;padding:0;background:#0A1430} *{-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.grad{background:linear-gradient(90deg,#22E3F0,#3B82F6 55%,#A855F7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sheet{background:#F8FAFC;color:#0A1430;border-radius:24px;overflow:hidden;box-shadow:0 34px 70px rgba(3,8,25,.55)}
+.row{display:grid;grid-template-columns:64px 1fr 230px;border-top:1px solid #E2E8F0}
+.row>div{padding:0 22px;display:flex;align-items:center}
+.n{justify-content:center;background:#EEF2F7;color:#94A3B8;font-size:20px;font-weight:500;padding:0!important;border-right:1px solid #E2E8F0}
+.a{height:96px;white-space:nowrap;font-size:28px;line-height:1.3;font-weight:500;color:#0F1B3D;border-right:1px solid #E2E8F0;padding-top:20px!important;padding-bottom:20px!important}
+.b{font-size:24px;font-weight:600;color:#475569;font-family:'DejaVu Sans Mono',monospace;letter-spacing:-0.5px}
+.hdr>div{height:42px!important;font-size:19px;font-weight:600;color:#94A3B8;justify-content:center;background:#EEF2F7}
+.hdr .a,.hdr .b{justify-content:flex-start}
+.sel{position:relative;outline:3px solid #5CC8F7;outline-offset:-3px;background:#E6F6FE;color:#0A1430!important}
+.sel:after{content:"";position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;background:#5CC8F7;border:2px solid #F8FAFC}
+</style>
+</head><body><div style="width:1080px;height:1350px;padding:96px;background:linear-gradient(160deg,#0A1430 0%,#13295C 100%);color:#F8FAFC;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:48px;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:16px"><img src="../brand/ks-mark.png" alt="Kriyon Softworks logo" style="height:58px;width:auto"><span style="font-family:'Poppins',sans-serif;font-size:34px;letter-spacing:-0.5px"><b style="font-weight:800">Kriyon</b> <span style="font-weight:400">Softworks</span></span></div>
+    <div style="font-size:24px;font-weight:500;color:#94A3B8;letter-spacing:2px">QUICK CHECK</div>
+  </div>
+
+  <h1 style="margin:0;font-family:'Poppins',sans-serif;font-weight:700;font-size:74px;line-height:1.06;letter-spacing:-1.8px">5 signs you've <span class="grad">outgrown</span><br>your spreadsheets.</h1>
+
+  <div class="sheet">
+    <div style="display:flex;align-items:center;gap:14px;padding:18px 26px;background:#E2E8F0">
+      <span style="font-size:22px;font-weight:600;color:#334155">stock_sales_FINAL_v3 (2).xlsx</span>
+    </div>
+    <div class="row hdr" style="border-top:none"><div class="n" style="border-right:1px solid #E2E8F0"></div><div class="a">A</div><div class="b" style="font-family:Inter,sans-serif">B</div></div>
+    <div class="row"><div class="n">1</div><div class="a">Three copies, three different totals</div><div class="b">FINAL_v3 (2)</div></div>
+    <div class="row"><div class="n">2</div><div class="a">Sheet stock never matches the shelf</div><div class="b">#N/A</div></div>
+    <div class="row"><div class="n">3</div><div class="a">One deleted row breaks every total</div><div class="b sel">#REF!</div></div>
+    <div class="row"><div class="n">4</div><div class="a">Only one person knows the formulas</div><div class="b">Don't touch</div></div>
+    <div class="row"><div class="n">5</div><div class="a">Month-end is copy, paste, repeat</div><div class="b">Ctrl+V</div></div>
+  </div>
+
+  <div style="font-size:30px;line-height:1.4;color:#CBD5E1;text-wrap:balance">Ticked two or more? Your business needs one system, <span style="color:#F8FAFC;font-weight:600">not another tab.</span></div>
+
+  <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1E293B;padding-top:36px">
+    <div style="font-size:26px;font-weight:500;color:#CBD5E1">Odoo ERP, set up for how you work</div>
+    <div style="font-size:26px;font-weight:600;color:#5CC8F7">DM “AUDIT”</div>
+  </div>
+</div>
+</body></html>

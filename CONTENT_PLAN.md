@@ -7,7 +7,7 @@ Pillars: Odoo tips · Before/after automation · Educational carousels ·
 Industry use cases · Services & trust.
 
 - [x] (2026-12-03) Odoo tip: Auto-reserve stock the moment a sales order is confirmed (compare: manual check vs automatic reservation)
-- [ ] 5 signs your business has outgrown spreadsheets (numbered list)
+- [x] (2026-12-05) 5 signs your business has outgrown spreadsheets (numbered list)
 - [ ] Before/after: Website enquiry → CRM lead → WhatsApp follow-up, automatically (flow)
 - [ ] Odoo for manufacturing: BoM, work orders and stock in one place (cards)
 - [ ] Odoo tip: Recurring invoices for subscription or AMC clients (compare)
