@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>odoo-manufacturing</title>
+<style>
+html,body{margin:0;padding:0;background:#0A1430} *{-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.row{display:flex;align-items:center;padding:0 36px;height:54px;border-top:1px solid #E2E8F0;font-size:24px;color:#0F172A}
+.row .name{flex:1}
+.row .qty{width:150px;text-align:right;font-variant-numeric:tabular-nums;color:#334155}
+.row .st{width:200px;display:flex;justify-content:flex-end}
+.sec{padding:22px 36px 12px;font-size:20px;font-weight:600;color:#64748B}
+.pill{font-size:19px;font-weight:600;padding:5px 14px;border-radius:999px}
+.ok{background:#E0F5FE;color:#0369A1}
+.run{background:#5CC8F7;color:#0A1430}
+.wait{border:1.5px solid #CBD5E1;color:#64748B}
+.done{color:#64748B;display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600}
+</style>
+</head><body><div style="width: 1080px; height: 1350px; padding: 96px; background: linear-gradient(160deg, #0A1430 0%, #13295C 100%); color: #F8FAFC; font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; align-items: center; gap: 16px"><img src="../brand/ks-mark.png" alt="Kriyon Softworks logo" style="height: 58px; width: auto"><span style="font-family: 'Poppins', sans-serif; font-size: 34px; letter-spacing: -0.5px"><b style="font-weight: 800">Kriyon</b> <span style="font-weight: 400">Softworks</span></span></div>
+    <div style="font-size: 24px; font-weight: 500; color: #94A3B8; letter-spacing: 2px">MANUFACTURING</div>
+  </div>
+
+  <!-- Hero: Manufacturing Order screen -->
+  <div style="margin-top: 48px; background: #F8FAFC; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 60px rgba(2,8,23,.45)">
+    <div style="display:flex; justify-content: space-between; align-items:center; padding: 26px 36px 0">
+      <div style="font-size: 20px; color: #64748B">Manufacturing › MO/00042</div>
+      <div style="display:flex; font-size: 18px; font-weight: 600; border: 1.5px solid #CBD5E1; border-radius: 10px; overflow: hidden">
+        <span style="padding: 7px 14px; color:#94A3B8">Confirmed</span>
+        <span style="padding: 7px 14px; background:#0A1430; color:#5CC8F7">In progress</span>
+        <span style="padding: 7px 14px; color:#94A3B8">Done</span>
+      </div>
+    </div>
+    <div style="padding: 14px 36px 18px; display:flex; align-items: baseline; justify-content: space-between">
+      <div style="font-family:'Poppins',sans-serif; font-weight:700; font-size: 38px; color:#0A1430; letter-spacing:-0.5px">Wooden office desk</div>
+      <div style="font-size: 24px; color:#334155"><b style="color:#0A1430">20</b> units</div>
+    </div>
+
+    <div class="sec">Components from the bill of materials</div>
+    <div class="row"><span class="name">Desk top panel</span><span class="qty">20</span><span class="st"><span class="pill ok">In stock</span></span></div>
+    <div class="row"><span class="name">Steel leg frame</span><span class="qty">40</span><span class="st"><span class="pill ok">In stock</span></span></div>
+    <div class="row"><span class="name">Screw kit</span><span class="qty">20</span><span class="st"><span class="pill ok">In stock</span></span></div>
+
+    <div class="sec" style="padding-top: 26px">Work orders</div>
+    <div class="row"><span class="name">Cutting</span><span class="st"><span class="done"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0369A1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Done</span></span></div>
+    <div class="row" style="background:#EEF8FE"><span class="name" style="font-weight:600">Assembly</span><span class="st"><span class="pill run">In progress</span></span></div>
+    <div class="row" style="padding-bottom: 4px"><span class="name">Finishing</span><span class="st"><span class="pill wait">Waiting</span></span></div>
+    <div style="height: 22px"></div>
+  </div>
+
+  <h1 style="margin: 52px 0 0; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 66px; line-height: 1.06; letter-spacing: -1.5px">BoM, work orders and stock on <span style="background: linear-gradient(90deg, #22E3F0, #3B82F6 55%, #A855F7); -webkit-background-clip: text; background-clip: text; color: transparent">one screen.</span></h1>
+  <p style="margin: 22px 0 0; font-size: 29px; line-height: 1.4; color: #CBD5E1; max-width: 840px">Confirm a production order and Odoo checks the parts, lines up each station and updates stock as you build.</p>
+
+  <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; border-top: 2px solid #1E293B; padding-top: 36px">
+    <div style="font-size: 26px; font-weight: 500; color: #CBD5E1">Odoo Manufacturing, set up for your plant</div>
+    <div style="font-size: 26px; font-weight: 600; color: #5CC8F7">DM “AUDIT”</div>
+  </div>
+</div>
+</body></html>
