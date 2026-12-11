@@ -11,7 +11,7 @@ Industry use cases · Services & trust.
 - [x] (2026-12-07) Before/after: Website enquiry → CRM lead → WhatsApp follow-up, automatically (flow)
 - [x] (2026-12-08) Odoo for manufacturing: BoM, work orders and stock in one place (cards)
 - [x] (2026-12-10) Odoo tip: Recurring invoices for subscription or AMC clients (compare)
-- [ ] ERP vs separate apps: what changes when everything is connected (compare)
+- [x] (2026-12-12) ERP vs separate apps: what changes when everything is connected (compare)
 - [ ] Odoo for food & beverage: batches, expiry dates and recalls (cards)
 - [ ] 3 questions to ask before choosing an ERP partner (numbered list)
 - [ ] Odoo tip: Approval rules for purchases above a set amount (compare)
