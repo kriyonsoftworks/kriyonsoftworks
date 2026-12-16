@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>purchase approval</title>
+<style>
+html,body{margin:0;padding:0;background:#0A1430} *{-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.grad{background:linear-gradient(90deg,#22E3F0,#3B82F6 55%,#A855F7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.steps{display:flex;align-items:stretch;border:1px solid #CBD5E1;border-radius:12px;font-size:21px;font-weight:600}
+.steps div{padding:12px 22px;color:#64748B;background:#F1F5F9}
+.steps div+div{border-left:1px solid #CBD5E1}
+.steps .on{position:relative;background:#0A1430;color:#5CC8F7;border-radius:10px;margin:-6px 0;padding:18px 26px;box-shadow:0 0 0 3px #5CC8F7,0 10px 30px rgba(92,200,247,.55)}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0;border-top:1px solid #E2E8F0;font-size:25px}
+.row span:first-child{color:#64748B}
+.row b{font-weight:600;color:#0A1430}
+</style>
+</head><body><div style="width:1080px;height:1350px;padding:96px;background:linear-gradient(160deg,#0A1430 0%,#13295C 100%);color:#F8FAFC;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:76px;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:16px"><img src="../brand/ks-mark.png" alt="Kriyon Softworks logo" style="height:58px;width:auto"><span style="font-family:'Poppins',sans-serif;font-size:34px;letter-spacing:-0.5px"><b style="font-weight:800">Kriyon</b> <span style="font-weight:400">Softworks</span></span></div>
+    <div style="font-size:24px;font-weight:500;color:#94A3B8;letter-spacing:2px">ODOO TIP</div>
+  </div>
+
+  <h1 style="margin:0;font-family:'Poppins',sans-serif;font-weight:700;font-size:80px;line-height:1.06;letter-spacing:-1.5px">Big purchases wait<br>for a <span class="grad">manager’s OK.</span></h1>
+
+  <!-- hero: purchase order awaiting approval -->
+  <div style="background:#F8FAFC;color:#0A1430;border-radius:28px;padding:44px 44px 34px;box-shadow:0 30px 70px rgba(3,8,25,.55)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:22px;color:#64748B">Purchase › P00042</span>
+      <div class="steps"><div>RFQ</div><div class="on">To Approve</div><div>Purchase Order</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin:56px 0 40px">
+      <div>
+        <div style="font-size:22px;color:#64748B;margin-bottom:6px">Total</div>
+        <div style="font-family:'Poppins',sans-serif;font-size:80px;font-weight:700;letter-spacing:-2px;line-height:1">₹1,85,000</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:16px 26px;border-radius:14px;background:#5CC8F7;color:#0A1430;font-size:24px;font-weight:700">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0A1430" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Approve Order
+      </div>
+    </div>
+    <div class="row"><span>Approval rule</span><b>Above ₹1,00,000 needs a manager</b></div>
+  </div>
+
+  <!-- compare -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;font-size:30px;line-height:1.4">
+    <div>
+      <div style="font-size:22px;font-weight:600;color:#94A3B8;letter-spacing:2px;margin-bottom:12px">WITHOUT</div>
+      <div style="color:#94A3B8">Orders go out first and get approved later, in a chat.</div>
+    </div>
+    <div style="border-left:3px solid #5CC8F7;padding-left:36px">
+      <div style="font-size:22px;font-weight:600;color:#5CC8F7;letter-spacing:2px;margin-bottom:12px">WITH THE RULE</div>
+      <div style="color:#F8FAFC">Odoo holds the order until a manager approves it.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1E293B;padding-top:36px">
+    <div style="font-size:26px;font-weight:500;color:#CBD5E1">One setting in Odoo Purchase</div>
+    <div style="font-size:26px;font-weight:600;color:#5CC8F7">Save this</div>
+  </div>
+</div>
+</body></html>

@@ -14,7 +14,7 @@ Industry use cases · Services & trust.
 - [x] (2026-12-12) ERP vs separate apps: what changes when everything is connected (compare)
 - [x] (2026-12-14) Odoo for food & beverage: batches, expiry dates and recalls (cards)
 - [x] (2026-12-15) 3 questions to ask before choosing an ERP partner (numbered list)
-- [ ] Odoo tip: Approval rules for purchases above a set amount (compare)
+- [x] (2026-12-17) Odoo tip: Approval rules for purchases above a set amount (compare)
 - [ ] Field service: technicians on a live map, job sheets on mobile (cards)
 - [ ] Before/after: Month-end closing with and without automation (compare)
 - [ ] Odoo for construction: project costing and site purchases (cards)
