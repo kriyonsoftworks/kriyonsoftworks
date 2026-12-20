@@ -16,7 +16,7 @@ Industry use cases · Services & trust.
 - [x] (2026-12-15) 3 questions to ask before choosing an ERP partner (numbered list)
 - [x] (2026-12-17) Odoo tip: Approval rules for purchases above a set amount (compare)
 - [x] (2026-12-19) Field service: technicians on a live map, job sheets on mobile (cards)
-- [ ] Before/after: Month-end closing with and without automation (compare)
+- [x] (2026-12-21) Before/after: Month-end closing with and without automation (compare)
 - [ ] Odoo for construction: project costing and site purchases (cards)
 - [ ] Odoo tip: Use the Spreadsheet dashboard instead of exporting to Excel (compare)
 - [ ] How an Odoo implementation runs: Analysis → Build → Launch → Training → Support (flow)
