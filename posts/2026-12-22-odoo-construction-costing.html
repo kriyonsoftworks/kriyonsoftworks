@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>construction costing</title>
+<style>
+html,body{margin:0;padding:0;background:#0A1430} *{-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.grad{background:linear-gradient(90deg,#22E3F0,#3B82F6 55%,#A855F7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.row{display:grid;grid-template-columns:230px 1fr 150px;align-items:center;gap:24px;padding:22px 0;border-top:1px solid #E2E8F0;font-size:23px;color:#0A1430}
+.track{position:relative;height:16px;border-radius:8px;background:#E2E8F0}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:#94A3B8}
+.st{font-size:19px;font-weight:600;color:#64748B;text-align:right}
+</style>
+</head><body><div style="width:1080px;height:1350px;padding:96px;background:linear-gradient(160deg,#0A1430 0%,#13295C 100%);color:#F8FAFC;font-family:Inter,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:16px"><img src="../brand/ks-mark.png" alt="Kriyon Softworks logo" style="height:58px;width:auto"><span style="font-family:'Poppins',sans-serif;font-size:34px;letter-spacing:-0.5px"><b style="font-weight:800">Kriyon</b> <span style="font-weight:400">Softworks</span></span></div>
+    <div style="font-size:24px;font-weight:500;color:#94A3B8;letter-spacing:2px">CONSTRUCTION</div>
+  </div>
+
+  <h1 style="margin:64px 0 0;font-family:'Poppins',sans-serif;font-weight:700;font-size:76px;line-height:1.07;letter-spacing:-1.5px">Every site purchase,<br><span class="grad">on the project budget.</span></h1>
+
+  <!-- hero: project cost sheet + incoming site purchase -->
+  <div style="position:relative;margin-top:150px">
+    <!-- purchase ticket -->
+    <div style="position:absolute;right:-12px;top:-100px;width:400px;z-index:2;background:#172F63;border:1.5px solid #334155;border-radius:24px;padding:24px 28px;box-shadow:0 30px 60px rgba(3,8,25,.55)">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:10px;font-size:19px;color:#94A3B8">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5CC8F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/></svg>Site purchase
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#5CC8F7;color:#0A1430;font-size:16px;font-weight:700">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0A1430" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Approved</div>
+      </div>
+      <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:30px;margin-top:12px">Cement, 40 bags</div>
+      <div style="font-size:19px;color:#CBD5E1;margin-top:4px">Charged to Materials, Block B</div>
+    </div>
+
+    <!-- cost sheet -->
+    <div style="background:#F8FAFC;border-radius:28px;padding:40px 44px 22px;color:#0A1430;box-shadow:0 40px 80px rgba(3,8,25,.45)">
+      <div style="font-size:18px;color:#64748B">Projects › Block B</div>
+      <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:32px;margin:6px 0 22px">Budget vs actual</div>
+      <div class="row" style="background:linear-gradient(90deg,rgba(92,200,247,.16),rgba(92,200,247,0));margin:0 -44px;padding-left:44px;padding-right:44px;border-top-color:#E2E8F0">
+        <span style="font-weight:700">Materials</span>
+        <div class="track"><div class="fill" style="width:58%;background:linear-gradient(90deg,#22E3F0,#3B82F6)"></div><div style="position:absolute;left:58%;top:-6px;width:4px;height:28px;border-radius:2px;background:#0A1430"></div></div>
+        <span class="st" style="color:#0369A1">Updated now</span>
+      </div>
+      <div class="row"><span>Labour</span><div class="track"><div class="fill" style="width:44%"></div></div><span></span></div>
+      <div class="row"><span>Subcontractors</span><div class="track"><div class="fill" style="width:31%"></div></div><span></span></div>
+      <div class="row"><span>Equipment hire</span><div class="track"><div class="fill" style="width:72%"></div></div><span></span></div>
+    </div>
+  </div>
+
+  <p style="margin:56px 0 0;font-size:30px;line-height:1.4;color:#CBD5E1">Site teams raise purchases. Costs land on the<br>project as they happen, not at month-end.</p>
+
+  <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1E293B;padding-top:36px">
+    <div style="font-size:26px;font-weight:500;color:#CBD5E1">Odoo for construction, set up for you</div>
+    <div style="font-size:26px;font-weight:600;color:#5CC8F7">DM “AUDIT”</div>
+  </div>
+</div>
+</body></html>
