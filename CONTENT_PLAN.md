@@ -18,7 +18,7 @@ Industry use cases · Services & trust.
 - [x] (2026-12-19) Field service: technicians on a live map, job sheets on mobile (cards)
 - [x] (2026-12-21) Before/after: Month-end closing with and without automation (compare)
 - [x] (2026-12-22) Odoo for construction: project costing and site purchases (cards)
-- [ ] Odoo tip: Use the Spreadsheet dashboard instead of exporting to Excel (compare)
+- [x] (2026-12-24) Odoo tip: Use the Spreadsheet dashboard instead of exporting to Excel (compare)
 - [ ] How an Odoo implementation runs: Analysis → Build → Launch → Training → Support (flow)
 - [ ] Odoo for eCommerce: website orders, stock and shipping synced (flow)
 - [ ] 4 automations every growing business should set up first (numbered list)

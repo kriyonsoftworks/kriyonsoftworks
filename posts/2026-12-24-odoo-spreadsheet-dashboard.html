@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>odoo spreadsheet dashboard</title>
+<style>
+html,body{margin:0;padding:0;background:#0A1430} *{-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.grad{background:linear-gradient(90deg,#22E3F0,#3B82F6 55%,#A855F7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sheet{display:grid;grid-template-columns:56px 230px 170px 170px 170px 1fr;font-size:24px;color:#0A1430}
+.sheet>div{height:64px;display:flex;align-items:center;padding:0 18px;border-right:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0}
+.sheet .hd{height:40px;background:#F1F5F9;color:#64748B;font-size:18px;justify-content:center;padding:0}
+.sheet .rn{background:#F1F5F9;color:#64748B;font-size:18px;justify-content:center;padding:0}
+.sheet .n{justify-content:flex-end;font-variant-numeric:tabular-nums}
+.sheet .b{font-weight:600}
+.sheet .th{font-weight:600;color:#475569;font-size:21px}
+</style>
+</head><body><div style="position:relative;width:1080px;height:1350px;padding:96px;background:linear-gradient(160deg,#0A1430 0%,#13295C 100%);color:#F8FAFC;font-family:Inter,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:16px"><img src="../brand/ks-mark.png" alt="Kriyon Softworks logo" style="height:58px;width:auto"><span style="font-family:'Poppins',sans-serif;font-size:34px;letter-spacing:-0.5px"><b style="font-weight:800">Kriyon</b> <span style="font-weight:400">Softworks</span></span></div>
+    <div style="font-size:24px;font-weight:500;color:#94A3B8;letter-spacing:2px">ODOO TIP</div>
+  </div>
+
+  <h1 style="margin:60px 0 0;font-family:'Poppins',sans-serif;font-weight:700;font-size:76px;line-height:1.06;letter-spacing:-1.5px">Skip the export.<br><span class="grad">Keep the spreadsheet.</span></h1>
+
+  <!-- hero -->
+  <div style="position:relative;margin-top:104px;height:548px">
+    <!-- stale export, behind -->
+    <div style="position:absolute;left:-8px;top:-62px;transform:rotate(-5deg);width:420px;background:#1B2B52;border:2px dashed #475569;border-radius:20px;padding:20px 24px;display:flex;gap:18px;align-items:center;opacity:.9">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 13l4 4M13 13l-4 4"/></svg>
+      <div><div style="font-size:22px;font-weight:600;color:#CBD5E1;text-decoration:line-through;text-decoration-color:#64748B">sales_FINAL_v3.xlsx</div><div style="font-size:19px;color:#94A3B8;margin-top:4px">Exported last month</div></div>
+    </div>
+
+    <!-- odoo spreadsheet window -->
+    <div style="position:absolute;left:0;top:28px;width:1000px;background:#FFFFFF;border-radius:28px 0 0 28px;box-shadow:0 30px 80px rgba(3,8,25,.6);overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:24px 60px 24px 36px;border-bottom:1px solid #E2E8F0">
+        <div style="font-family:'Poppins',sans-serif;font-size:27px;font-weight:700;color:#0A1430">Sales dashboard</div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 22px;border-radius:999px;background:#5CC8F7;color:#0A1430;font-size:21px;font-weight:700"><span style="width:11px;height:11px;border-radius:50%;background:#0A1430"></span>D3 is live from Odoo Sales</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;padding:14px 36px;border-bottom:1px solid #E2E8F0;font-family:'DejaVu Sans Mono',monospace;font-size:19px;color:#334155;background:#FAFBFC">
+        <span style="font-family:Inter,sans-serif;font-weight:600;color:#0A1430;padding:2px 12px;border:1px solid #CBD5E1;border-radius:6px">D3</span><span style="color:#94A3B8;font-family:Inter,sans-serif;font-style:italic;font-weight:600">fx</span>=PIVOT.VALUE(1,"amount_total","region","South")</div>
+      <div class="sheet">
+        <div class="hd"></div><div class="hd">A</div><div class="hd">B</div><div class="hd">C</div><div class="hd">D</div><div class="hd">E</div>
+        <div class="rn">1</div><div class="th">Region</div><div class="th n">Oct</div><div class="th n">Nov</div><div class="th n">Dec</div><div></div>
+        <div class="rn">2</div><div>North</div><div class="n">4,12,000</div><div class="n">3,86,500</div><div class="n">4,40,200</div><div></div>
+        <div class="rn">3</div><div>South</div><div class="n">5,08,300</div><div class="n">5,61,000</div>
+          <div class="n b" style="position:relative;background:linear-gradient(90deg,rgba(34,227,240,.18),rgba(168,85,247,.18));outline:3px solid #3B82F6;outline-offset:-3px">6,02,750</div><div></div>
+        <div class="rn">4</div><div>West</div><div class="n">3,74,900</div><div class="n">3,92,100</div><div class="n">4,15,600</div><div></div>
+        <div class="rn">5</div><div class="b">Total</div><div class="n b">12,95,200</div><div class="n b">13,39,600</div><div class="n b">14,58,550</div><div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <p style="margin:28px 0 0;font-size:30px;line-height:1.42;color:#CBD5E1;max-width:840px">Insert a pivot into Odoo Spreadsheet. Formulas work like Excel, and the numbers update on their own.</p>
+
+  <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1E293B;padding-top:36px">
+    <div style="font-size:26px;font-weight:500;color:#CBD5E1">One report, never out of date</div>
+    <div style="font-size:26px;font-weight:600;color:#5CC8F7">Save this</div>
+  </div>
+</div>
+</body></html>
